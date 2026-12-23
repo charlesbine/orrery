@@ -174,10 +174,15 @@
         // from drawing entirely) — "focus this object" has to actually go there.
         const availW = W - EDGE * 2 - LEADER_RUN - rw;
         const availH = H - EDGE * 2;
-        const bodyR = b.scr.r || 0.5;
-        const maxR = Math.max(12, Math.min(availW, availH) * 0.42);
-        if (bodyR > maxR) cam.tz = Math.max(22, cam.tz * (maxR / bodyR));
-        else if (bodyR < 7) cam.tz = Math.min(MAX_ZOOM, cam.tz * (11 / Math.max(0.2, bodyR)));
+        /* From the body's own size, not b.scr.r: that has a floor under it for
+           drawing, and dividing by the floor stopped the camera far short. */
+        const bodyR = b.rad * cam.zoom / 100;
+        const maxR = Math.max(26, Math.min(availW, availH) * 0.42);
+        const goTo = r => { cam.tz = Math.min(MAX_ZOOM, Math.max(22, r * 100 / b.rad)); };
+        if (bodyR > maxR) goTo(maxR);
+        // a hull is worth filling the space with; a small world keeps its neighbours
+        else if (hullOf(b)) { if (bodyR < 40) goTo(Math.min(maxR, b.station ? 90 : 80)); }
+        else if (bodyR < 7) goTo(26);
       }
     }
   }
@@ -370,9 +375,10 @@
   gl.vertexAttribPointer(aQuad, 2, gl.FLOAT, false, 0, 0);
 
   const U = {};
-  ["u_center","u_res","u_radius","u_light","u_tint","u_kind","u_spin","u_lit",
+  ["u_center","u_res","u_radius","u_light","u_tint","u_kind","u_body","u_lit",
      "u_seed","u_sel","u_ghost","u_focusAlpha","u_style","u_atmo","u_detail","u_arch","u_craft","u_angle",
-     "u_alb","u_nrm","u_cell","u_hull","u_accent"]
+     "u_alb","u_nrm","u_cell","u_hull","u_fill","u_fillDir",
+     "u_map","u_aux","u_bump","u_cloud","u_mapTex","u_mapAux","u_ring","u_ringTex"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
 
   gl.enable(gl.BLEND);
@@ -392,7 +398,7 @@
   const atlas = { ready: false, alb: null, nrm: null, cells: null };
 
   /* A device that cannot hold the sheet gets the glyphs instead. The atlas is
-     2816px on its long side and the WebGL floor is 2048 — plenty of older
+     3072px on its long side and the WebGL floor is 2048 — plenty of older
      mobile GPUs stop there, and binding an oversized texture does not fail
      loudly, it silently samples black. Checking costs one call at startup. */
   const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -408,7 +414,6 @@
       ((byFam[c.f] ||= [])[c.v] ||= [])[c.h] = c;
     }
     atlas.cells = byFam;
-    atlas.craft = new Set(HULL_ATLAS.craft);
 
     const tex = (img) => {
       const t = gl.createTexture();
@@ -449,169 +454,227 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════════
+     WORLDS — surface maps, pole axes and rings
+
+     Maps come in two sizes and are fetched when a body is big enough to show
+     one, never up front: 512px the first time it is more than a few pixels
+     across, 2048px once it is framed. Until then, and for good if a file never
+     arrives, u_map stays 0 and the body keeps its procedural surface.
+     ═══════════════════════════════════════════════════════════════════ */
+
+  const MAP_LO_PX = 4, MAP_HI_PX = 90;       // device pixels of radius
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  const mapFiles = new Map();                // file -> texture, or null while absent
+
+  function worldTexture(source, repeat) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    source();
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // the poles and the limb squeeze a map hard in one direction only
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0);
+    return tex;
+  }
+
+  /* The texture if it is here, else null and a request for it. Both page depths
+     are tried, as the hull atlas does. decode() keeps the JPEG-sized work off
+     the frame that uploads it. */
+  function mapFile(file, repeat) {
+    if (mapFiles.has(file)) return mapFiles.get(file);
+    mapFiles.set(file, null);
+    const fetchFrom = (dir) => {
+      const img = new Image();
+      img.src = dir + "maps/" + file;
+      return img.decode().then(() => img);
+    };
+    fetchFrom("").catch(() => fetchFrom("src/")).then(img => {
+      mapFiles.set(file, worldTexture(() => gl.texImage2D(
+        gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img), repeat));
+    }).catch(() => { /* keep the procedural surface */ });
+    return null;
+  }
+
+  function mapOf(b, px, suffix = "") {
+    if (!b.map || px < MAP_LO_PX) return null;
+    const hi = px > MAP_HI_PX ? mapFile(b.map + suffix + ".webp", true) : null;
+    return hi || mapFile(b.map + suffix + "-lo.webp", true);
+  }
+
+  /* A ring's radial strip: the photograph, or the bands painted into a row of
+     texels. Same texture either way, so there is one ring shader. */
+  function ringStrip(rs) {
+    if (rs.strip) return mapFile(rs.strip, false);
+    if (!rs.tex) {
+      const N = 1024, px = new Uint8Array(N * 4);
+      for (let i = 0; i < N; i++) {
+        const at = rs.from + (rs.to - rs.from) * (i + 0.5) / N;
+        const band = rs.bands.find(x => at >= x.from && at <= x.to);
+        if (!band) continue;
+        px.set(band.tint.split(",").map(Number), i * 4);
+        px[i * 4 + 3] = band.alpha * 255;
+      }
+      rs.tex = worldTexture(() => gl.texImage2D(
+        gl.TEXTURE_2D, 0, gl.RGBA, N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px), false);
+    }
+    return rs.tex;
+  }
+
+  /* View space has y pointing DOWN. The orbital plane's own normal, in it, is
+     (0, -COS, TILT); a pole starts there and leans by its axial tilt. */
+  const VIEW_COS = Math.sqrt(1 - TILT * TILT);
+  for (const b of bodies) {
+    const [tilt, bearing] = (b.axis || [0, 0]).map(d => d * Math.PI / 180);
+    const c = Math.cos(tilt), s = Math.sin(tilt);
+    const px = Math.cos(bearing) * s, py = Math.sin(bearing) * s;
+    const P = b.pole = [px, py * TILT - c * VIEW_COS, py * VIEW_COS + c * TILT];
+    // longitude 0 starts out facing us, unless the pole itself is what faces us
+    const ref = Math.abs(P[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1];
+    const k = ref[0] * P[0] + ref[1] * P[1] + ref[2] * P[2];
+    let Z = ref.map((v, i) => v - P[i] * k);
+    const l = Math.hypot(...Z); Z = Z.map(v => v / l);
+    // east = pole x Z, with the sign y-down costs a cross product
+    const X = [Z[1] * P[2] - Z[2] * P[1], Z[2] * P[0] - Z[0] * P[2], Z[0] * P[1] - Z[1] * P[0]];
+    b.frame0 = { X, Z };
+  }
+  const bodyMat = new Float32Array(9);
+  function bodyFrame(b) {
+    const { X, Z } = b.frame0, P = b.pole, c = Math.cos(b.spin), s = Math.sin(b.spin);
+    for (let i = 0; i < 3; i++) {            // columns of a matrix whose rows are X, P, Z
+      bodyMat[i * 3]     = X[i] * c - Z[i] * s;
+      bodyMat[i * 3 + 1] = P[i];
+      bodyMat[i * 3 + 2] = Z[i] * c + X[i] * s;
+    }
+    return bodyMat;
+  }
+
+  const ringProg = gl.createProgram();
+  gl.attachShader(ringProg, compile(gl.VERTEX_SHADER, RING_VS));
+  gl.attachShader(ringProg, compile(gl.FRAGMENT_SHADER, RING_FS));
+  gl.bindAttribLocation(ringProg, aQuad, "a_quad");
+  gl.linkProgram(ringProg);
+  const RU = {};
+  ["u_center","u_res","u_radius","u_ring","u_light","u_pole","u_half","u_lit","u_alpha","u_ringTex"]
+    .forEach(n => RU[n] = gl.getUniformLocation(ringProg, n));
+  const ringOf = Object.fromEntries(RINGS.map(rs => [rs.host, rs]));
+
+  function drawRingHalf(b, rs, tex, half, s, r, lit, lx, ly) {
+    gl.useProgram(ringProg);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(RU.u_ringTex, 4);
+    gl.uniform2f(RU.u_center, s.x * DPR, s.y * DPR);
+    gl.uniform2f(RU.u_res, cBody.width, cBody.height);
+    gl.uniform1f(RU.u_radius, r * DPR);
+    gl.uniform2f(RU.u_ring, rs.from, rs.to);
+    gl.uniform2f(RU.u_light, lx, ly);
+    gl.uniform3fv(RU.u_pole, b.pole);
+    gl.uniform1f(RU.u_half, half);
+    gl.uniform1f(RU.u_lit, lit);
+    gl.uniform1f(RU.u_alpha, (dimGhost(b) ? 0.45 : 1.0) * b._focusAlpha);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.useProgram(prog);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
      THE HULL PASS — real geometry once a sprite would show its pixels
 
      Impostors far, mesh near. The atlas is exactly right for a station three
      pixels across and hopeless the moment the chart frames one, because no
      fixed sprite survives being magnified to fill a screen. Past the
-     threshold the mesh is drawn instead, from the same code the baker uses —
-     so the two agree, and the geometry costs 45 kB of JS rather than
-     megabytes of PNG.
+     threshold the mesh is drawn instead (src/hullpass.js), built by the same
+     code the baker uses, so the two agree.
      ═══════════════════════════════════════════════════════════════════ */
 
-  const hullProg = (typeof HULLS !== "undefined") ? (() => {
-    const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, HULL_VS));
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, HULL_FS));
-    gl.linkProgram(p);
-    return p;
-  })() : null;
+  /* Light reaching a hull that orbits nothing: the faint blue of the open sky. */
+  const HULL_SKY = [0.55, 0.72, 1.0];
 
-  const HU = {}, HA = {};
-  if (hullProg) {
-    ["u_center","u_res","u_scale","u_head","u_light","u_tint","u_lit","u_sel",
-     "u_ghost","u_accent"]
-      .forEach(n => HU[n] = gl.getUniformLocation(hullProg, n));
-    ["a_pos","a_nrm","a_mat","a_tone"].forEach(n => HA[n] = gl.getAttribLocation(hullProg, n));
-  }
+  const hullPass = typeof HULLS !== "undefined" ? makeHullPass(gl, compile) : null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
 
   /* Below this many device pixels of radius the sprite is indistinguishable
      from the mesh and far cheaper, so it wins. Above it the sprite starts to
      show its own texels. */
   const HULL_MESH_PX = 46;
 
+  /* Building a hull takes a few tens of milliseconds and zooming into a host
+     asks for a dozen at once, so at most one is built per frame. The rest keep
+     their sprites until their turn. */
   const meshCache = new Map();
-
-  /* Build the interleaved buffer for one hull. Flat normals, computed per
-     triangle and not shared between them: these are machined surfaces, and
-     smoothing the normals across an edge reads as melted rather than milled.
-     That means no index buffer — every triangle carries its own vertices,
-     which is also what lets each one take its own plate tone. */
-  function hullMesh(family, variant) {
-    const key = family + "/" + variant;
-    let e = meshCache.get(key);
-    if (e !== undefined) return e;
-
-    const fn = HULLS.FAMILIES[family];
-    if (!fn) { meshCache.set(key, null); return null; }
-    const m = fn(HULLS.rng(family.length * 977 + variant * 7919 + 13));
-
-    /* Normalise to the same framing the baker uses, so a hull is the same size
-       whichever path draws it. The baker fits the PROJECTED bounds, so this
-       has to as well — fitting the world bounds instead would make meshes
-       jump a few percent as they cross the threshold. */
-    const TILT_ = 0.40, COS_ = Math.sqrt(1 - TILT_ * TILT_);
-    let mnX = 1e9, mxX = -1e9, mnY = 1e9, mxY = -1e9;
-    for (const p of m.verts) {
-      const sx = p[0], sy = p[1] * TILT_ - p[2] * COS_;
-      if (sx < mnX) mnX = sx; if (sx > mxX) mxX = sx;
-      if (sy < mnY) mnY = sy; if (sy > mxY) mxY = sy;
-    }
-    const span = Math.max(mxX - mnX, mxY - mnY) * 1.06 || 1;
-    const k = 2 / span;
-    const cx = (mnX + mxX) / 2, cy = (mnY + mxY) / 2;
-    /* Recentre in the PROJECTED frame, which for x is a plain shift and for
-       the vertical has to be undone through the same basis. */
-    const oz = -cy / COS_;
-
-    /* The baker's plate-tone hash, exactly. Both paths must agree or a hull
-       changes its freckles as it crosses the size threshold. */
-    const tone = (v) => {
-      let h = Math.imul(Math.round(v[0] * 5000) ^ 0x9e37, 0x85eb);
-      h = Math.imul(h ^ Math.round(v[1] * 5000), 0xc2b2);
-      h = Math.imul(h ^ Math.round(v[2] * 5000), 0x27d4);
-      h = (h ^ (h >>> 15)) >>> 0;
-      return 0.88 + (h / 4294967296) * 0.24;
-    };
-
-    const n = m.tris.length;
-    const data = new Float32Array(n * 3 * 8);
-    let o = 0;
-    for (const tri of m.tris) {
-      const [i0, i1, i2, mat] = tri;
-      const A = m.verts[i0], B = m.verts[i1], C = m.verts[i2];
-      const ux = B[0]-A[0], uy = B[1]-A[1], uz = B[2]-A[2];
-      const vx = C[0]-A[0], vy = C[1]-A[1], vz = C[2]-A[2];
-      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
-      const L = Math.hypot(nx, ny, nz) || 1;
-      nx /= L; ny /= L; nz /= L;
-      /* A plume writes its length-ramp into the same slot the plate tone
-         uses; it has no plating to vary, and this is what lets the exhaust
-         dissolve rather than stop. */
-      const t = tri.fade ? null : tone(A);
-      const V3 = [A, B, C];
-      for (let j = 0; j < 3; j++) {
-        const P = V3[j];
-        data[o++] = (P[0] - cx) * k;
-        data[o++] = P[1] * k;
-        data[o++] = (P[2] + oz) * k;
-        data[o++] = nx; data[o++] = ny; data[o++] = nz;
-        data[o++] = mat; data[o++] = tri.fade ? tri.fade[j] : t;
+  let frameNo = 0, meshBuiltAt = -1;
+  /* Modelled hulls, by name: a mesh, null while it loads, false if it cannot. The
+     big ones are 14 MB on the GPU, so past a few, those out of view are let go. */
+  const models = new Map(), MODELS_KEPT = 8;
+  function dropModels() {
+    const held = [...models].filter(([, m]) => m).sort(([, a], [, b]) => a.seen - b.seen);
+    for (const [old, m] of held.slice(0, -MODELS_KEPT))
+      if (m.seen < frameNo - 60) { hullPass.drop(m); models.delete(old); }
+  }
+  function hullMesh({ family, variant }) {
+    const name = family + "-" + variant;
+    if (HULLS.MODELS[family] && models.get(name) !== false) {
+      if (!models.has(name)) {
+        models.set(name, null);
+        hullPass.model(name, "").catch(() => hullPass.model(name, "src/"))
+          .then(m => { m.seen = frameNo; models.set(name, m); }, () => models.set(name, false));
       }
+      const mesh = models.get(name);
+      if (mesh) mesh.seen = frameNo;
+      return mesh;
     }
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    e = { buf, count: n * 3 };
-    meshCache.set(key, e);
-    return e;
+    const key = family + "/" + variant;
+    if (!meshCache.has(key) && meshBuiltAt !== frameNo) {
+      meshBuiltAt = frameNo;
+      meshCache.set(key, hullPass.upload(HULLS.chartMesh(family, variant)));
+    }
+    return meshCache.get(key);
   }
 
-  /* Draw one hull as geometry. Returns false if it declined — too small to be
-     worth it, no mesh, or the sources are not loaded — and the caller falls
-     back to the sprite. */
-  function drawHullMesh(b, s, r, lit, head, lx, ly) {
-    if (!hullProg || r * DPR < HULL_MESH_PX) return false;
-    const h = hullOf(b);
-    if (!h) return false;
-    const mesh = hullMesh(h.family, h.variant);
-    if (!mesh) return false;
+  /* Stations hold their attitude but not perfectly: a slow sway, so light walks
+     across the plating. It fades in with size because the baked sprite cannot
+     turn, and a hull must not jump as it becomes a mesh. */
+  const sway = (seed, r) =>
+    0.34 * Math.sin(t * 0.10 + seed) * Math.min(1, Math.max(0, r * DPR / HULL_MESH_PX - 1));
 
-    gl.useProgram(hullProg);
-    /* Depth is cleared PER HULL. Two stations that overlap on screen must not
-       depth-test against each other — they are separate objects at separate
-       distances and the chart has already decided their order by drawing them
-       in sequence. Within one hull, the buffer is exactly what makes it
-       solid. */
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
-    const S = 8 * 4;
-    gl.enableVertexAttribArray(HA.a_pos);
-    gl.vertexAttribPointer(HA.a_pos, 3, gl.FLOAT, false, S, 0);
-    gl.enableVertexAttribArray(HA.a_nrm);
-    gl.vertexAttribPointer(HA.a_nrm, 3, gl.FLOAT, false, S, 12);
-    gl.enableVertexAttribArray(HA.a_mat);
-    gl.vertexAttribPointer(HA.a_mat, 1, gl.FLOAT, false, S, 24);
-    gl.enableVertexAttribArray(HA.a_tone);
-    gl.vertexAttribPointer(HA.a_tone, 1, gl.FLOAT, false, S, 28);
-
-    gl.uniform2f(HU.u_center, s.x * DPR, s.y * DPR);
-    gl.uniform2f(HU.u_res, cBody.width, cBody.height);
-    gl.uniform1f(HU.u_scale, r * DPR);
-    gl.uniform1f(HU.u_head, HULLS.CRAFT.has(h.family) ? head : 0);
-    gl.uniform2f(HU.u_light, lx, ly);
-    gl.uniform3fv(HU.u_tint, b.tint);
-    gl.uniform3fv(HU.u_accent, HULLS.LIVERY[h.family] || [0.8, 0.84, 0.9]);
-    gl.uniform1f(HU.u_lit, lit);
-    gl.uniform1f(HU.u_sel, (selected === b.id ? 1 : 0) + (hovered === b.id ? 0.4 : 0));
-    gl.uniform1f(HU.u_ghost, dimGhost(b) ? 0.45 : 1.0);
-
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
-
-    /* Hand the context back exactly as it was found. The body pass that
-       follows shares this canvas and assumes no depth test and its own quad
-       bound to attribute 0. */
-    gl.disable(gl.DEPTH_TEST);
-    gl.disableVertexAttribArray(HA.a_nrm);
-    gl.disableVertexAttribArray(HA.a_mat);
-    gl.disableVertexAttribArray(HA.a_tone);
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-    gl.enableVertexAttribArray(aQuad);
-    gl.vertexAttribPointer(aQuad, 2, gl.FLOAT, false, 0, 0);
+  /* Draw one hull, as geometry when it is big enough and as its sprite when it
+     is not. Returns false when it has neither, and the caller's glyph stands. */
+  function drawHull(o) {
+    const mesh = hullPass && o.r * DPR >= HULL_MESH_PX && hullMesh(o);
+    if (mesh) {
+      hullPass.draw(mesh, { ...o, x: o.x * DPR, y: o.y * DPR, r: o.r * DPR, time: t % 1000,
+                            w: cBody.width, h: cBody.height,
+                            accent: o.accent || HULLS.LIVERY[o.family] });
+      /* Hand the context back as it was found: the body pass shares it and
+         assumes no depth test and its own quad on attribute 0. */
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.enableVertexAttribArray(aQuad);
+      gl.vertexAttribPointer(aQuad, 2, gl.FLOAT, false, 0, 0);
+      return true;
+    }
+    const cell = hullCell(o);
+    if (!cell) return false;
+    const cw = HULL_ATLAS.cell / HULL_ATLAS.width, ch = HULL_ATLAS.cell / HULL_ATLAS.height;
+    gl.uniform4f(U.u_cell, cell.c * cw, cell.r * ch, cw, ch);
+    gl.uniform1f(U.u_hull, 1);
+    gl.uniform1f(U.u_kind, 7);
+    gl.uniform2f(U.u_center, o.x * DPR, o.y * DPR);
+    gl.uniform1f(U.u_radius, o.r * DPR);
+    gl.uniform2f(U.u_light, o.lx, o.ly);
+    gl.uniform3fv(U.u_tint, o.tint);
+    gl.uniform3fv(U.u_fill, o.fill);
+    gl.uniform2f(U.u_fillDir, o.fx, o.fy);
+    gl.uniform1f(U.u_lit, o.lit);
+    gl.uniform1f(U.u_ghost, o.ghost);
+    gl.uniform1f(U.u_sel, o.sel);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
     return true;
   }
 
@@ -621,30 +684,18 @@
     if (typeof HULLS === "undefined") return null;
     const family = HULLS.CRAFT.has(b.craft) ? b.craft : b.arch;
     if (!family || !HULLS.FAMILIES[family]) return null;
-    const variant = HULLS.CRAFT.has(family) ? 0
-      : (Math.abs(b.seed | 0) % (typeof HULL_ATLAS !== "undefined" ? HULL_ATLAS.variants : 4));
+    const variant = Math.abs(b.seed | 0) % HULLS.variants(family);
     return { family, variant };
   }
 
-  /* Which cell a body draws from. Structures pick a variant off their seed so
-     two Ollama stations are siblings rather than the same object twice; craft
-     pick the heading frame nearest the way they are actually travelling, which
-     is why the sprite must never be rotated in the shader — the lighting is
-     baked per frame and would turn with it. */
-  function hullCell(b, angle) {
-    if (!atlas.ready) return null;
-    const hull = hullOf(b);
-    if (!hull) return null;
-    const byV = atlas.cells[hull.family];
-    if (!byV) return null;
-    const row = byV[hull.variant] || byV[0];
+  /* Which cell a hull draws from. Craft pick the heading frame nearest the way
+     they are travelling, which is why the sprite must never be rotated in the
+     shader: its normals are baked per frame and would turn with it. */
+  function hullCell({ family, variant, head }) {
+    const row = atlas.ready && atlas.cells[family] && atlas.cells[family][variant];
     if (!row) return null;
-    let frame = 0;
-    if (atlas.craft.has(hull.family)) {
-      const n = HULL_ATLAS.headings;
-      frame = ((Math.round((angle / (Math.PI * 2)) * n) % n) + n) % n;
-    }
-    return row[frame] || row[0] || null;
+    const n = row.length;
+    return row[((Math.round(head / TAU * n) % n) + n) % n];
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -813,7 +864,10 @@
     bg.drawImage(sunGlow(), sun.x - glow, sun.y - glow, glow * 2, glow * 2);
 
     // heliopause — the trust boundary
-    ellipse(bg, sun, HELIOPAUSE, "rgba(129,140,248,0.16)", [5, 9]);
+    // (dashing a ring costs by its whole length, so not when it is off screen)
+    const hp = HELIOPAUSE * cam.zoom;
+    if (ringOnScreen(sun.x, sun.y, hp, hp * TILT))
+      ellipse(bg, sun, HELIOPAUSE, "rgba(129,140,248,0.16)", [5, 9]);
 
     // belt dust — orbital elements precomputed once (this was 420 Math.pow
     // calls per frame); alpha quantised so fillStyle changes ~8x, not 420x.
@@ -926,11 +980,8 @@
         bg.beginPath();
         for (const b of tier.members) {
           // 96 segments on a 12px orbit is wasted work; scale with screen size
-          const segs = Math.max(18, Math.min(96, Math.round(b.a * cam.zoom * 0.5)));
-          for (let i = 0; i <= segs; i++) {
-            const p = orbitPoint(b, (i / segs) * TAU);
-            i ? bg.lineTo(p.x, p.y) : bg.moveTo(p.x, p.y);
-          }
+          const segs = Math.max(18, Math.min(360, Math.round(b.a * cam.zoom * 0.3)));
+          trace(bg, segs, i => orbitPoint(b, (i / segs) * TAU));
         }
         bg.strokeStyle = tier.style; bg.stroke();
       }
@@ -941,17 +992,14 @@
         bg.beginPath();
         for (const b of tier.trailers) {
           const th = b.phase + t * b.omega;
-          for (let i = 0; i <= 26; i++) {
-            const p = orbitPoint(b, th - (i / 26) * 0.85);
-            i ? bg.lineTo(p.x, p.y) : bg.moveTo(p.x, p.y);
-          }
+          const segs = Math.max(26, Math.min(130, Math.round(b.a * cam.zoom * 0.05)));
+          trace(bg, segs, i => orbitPoint(b, th - (i / segs) * 0.85));
         }
         bg.strokeStyle = tier.trailStyle; bg.stroke();
         tier.trailers.length = 0;
       }
     }
 
-    drawRings(bg, false);
     drawComets(bg);
 
     // Permanent corridors — a route flagged `corridor` in fleet.js is drawn as
@@ -1011,39 +1059,22 @@
     return near <= 1.02 && far >= 0.98;
   }
 
-  /* A ring draws in two passes: the far half on the backdrop (behind the body)
-     and the near half on the overlay (in front of it). One pass on either layer
-     puts the whole ring behind or in front of the planet, which reads as wrong
-     instantly. Near half = larger screen y = sin(theta) > 0. */
-  function drawRings(ctx, front) {
-    for (const rs of RINGS) {
-      const host = byId[rs.host];
-      if (!host) continue;
-      // a ring belongs to its planet: it hides and dims with it
-      if (hiddenGhost(host)) continue;
-      const ringFade = dimGhost(host) ? 0.45 : (isAllocated(host) ? 1.0 : 0.62);
-      const c = toScreen(host.pos.x, host.pos.y);
-      const bodyAU = host.rad / 100;
-      for (const band of rs.bands) {
-        const r0 = bodyAU * band.from * cam.zoom;
-        const r1 = bodyAU * band.to * cam.zoom;
-        if (r1 < 7) continue;
-        if (c.x + r1 < -20 || c.x - r1 > W + 20 ||
-            c.y + r1 * TILT < -20 || c.y - r1 * TILT > H + 20) continue;
-        const steps = Math.max(2, Math.min(10, Math.round((r1 - r0) / 2.2)));
-        ctx.strokeStyle = `rgba(${band.tint},${band.alpha * ringFade})`;
-        ctx.lineWidth = 1;
-        // A band is concentric arcs in ONE colour, so it is one path and one
-        // stroke — not ten. Six bands over two ring systems, twice a frame for
-        // the near and far halves, was up to 120 strokes on its own.
-        ctx.beginPath();
-        for (let i = 0; i < steps; i++) {
-          const rr = r0 + (r1 - r0) * (i / Math.max(1, steps - 1));
-          ctx.ellipse(c.x, c.y, rr, rr * TILT, 0,
-                      front ? 0 : Math.PI, front ? Math.PI : TAU);
-        }
-        ctx.stroke();
+  /* Add a polyline of n segments to the current path, leaving out the ones that
+     lie wholly past one edge of the screen. Framed on a station, the orbits
+     around it are tens of thousands of pixels across, and a canvas pays for all
+     of a path it is given: this was four fifths of the frame. */
+  function trace(ctx, n, at) {
+    let a = at(0), open = false;
+    for (let i = 1; i <= n; i++) {
+      const b = at(i);
+      const out = (a.x < -9 && b.x < -9) || (a.x > W + 9 && b.x > W + 9)
+               || (a.y < -9 && b.y < -9) || (a.y > H + 9 && b.y > H + 9);
+      if (!out) {
+        if (!open) ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
       }
+      open = !out;
+      a = b;
     }
   }
 
@@ -1057,21 +1088,14 @@
 
       // Faint path, so it reads as a body on an orbit rather than a stray streak
       ctx.beginPath();
-      for (let i = 0; i <= 128; i++) {
-        const th = (i / 128) * TAU, r = rAt(th);
-        const q = toScreen(r * Math.cos(th), r * Math.sin(th));
-        i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
-      }
+      const onPath = th => toScreen(rAt(th) * Math.cos(th), rAt(th) * Math.sin(th));
+      trace(ctx, 128, i => onPath((i / 128) * TAU));
       ctx.strokeStyle = `rgba(${cm.tint},0.10)`;
       ctx.lineWidth = 1; ctx.stroke();
       // a brighter arc just behind the head, exactly as the planets get,
       // so the comet visibly rides a path rather than floating
       ctx.beginPath();
-      for (let i = 0; i <= 22; i++) {
-        const th = cm._th - (i / 22) * 0.55, rr = rAt(th);
-        const q = toScreen(rr * Math.cos(th), rr * Math.sin(th));
-        i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
-      }
+      trace(ctx, 22, i => onPath(cm._th - (i / 22) * 0.55));
       ctx.strokeStyle = `rgba(${cm.tint},0.26)`;
       ctx.lineWidth = 1.1; ctx.stroke();
 
@@ -1173,6 +1197,7 @@
       gl.uniform1i(U.u_nrm, 1);
     }
     drawnBodies = 0;
+    if (++frameNo % 60 === 0) dropModels();
 
     /* Painter's order, far side of the plane first. Sorted IN PLACE in a
        persistent array: bodies move a fraction of a pixel between frames, so
@@ -1257,7 +1282,7 @@
       gl.uniform2f(U.u_light, dx / L, dy / L);
       gl.uniform3fv(U.u_tint, b.tint);
       gl.uniform1f(U.u_kind, KIND_ID[b.kind]);
-      gl.uniform1f(U.u_spin, b.spin);
+      gl.uniformMatrix3fv(U.u_body, false, bodyFrame(b));
       gl.uniform1f(U.u_lit, lit);
       gl.uniform1f(U.u_seed, b.seed);
       gl.uniform1f(U.u_ghost, dimGhost(b) ? 0.45 : 1.0);
@@ -1265,39 +1290,103 @@
       gl.uniform1f(U.u_style, SURFACE_ID[b.surface] ?? 0);
       gl.uniform1f(U.u_arch, ARCH_ID[b.arch] ?? 0);
       gl.uniform1f(U.u_craft, CRAFT_ID[b.craft] ?? 0);
-      // heading from the body's own motion, so a hull faces its direction of travel
-      const heading = b.prevX === undefined ? 0
-        : Math.atan2((b.pos.y - b.prevY) * TILT, b.pos.x - b.prevX);
-      gl.uniform1f(U.u_angle, heading);
       gl.uniform1f(U.u_atmo, b.atmo || 0);
+      gl.uniform1f(U.u_hull, 0);
+      // heading from the body's own motion, so a hull faces its direction of travel
+      const vx = b.prevX === undefined ? 0 : b.pos.x - b.prevX;
+      const vy = b.prevX === undefined ? 0 : b.pos.y - b.prevY;
+      gl.uniform1f(U.u_angle, Math.atan2(vy * TILT, vx));      // on screen, for the glyph
+      const sel = (selected === b.id ? 1 : 0) + (hovered === b.id ? 0.4 : 0);
 
-      /* Hand the hull sprite over, if this body has one and the atlas has
-         landed. u_hull staying 0 is a complete answer: the shader falls back
-         to the SDF glyph for that body alone. */
-      const cell = KIND_ID[b.kind] > 5.5 ? hullCell(b, heading) : null;
-      if (cell) {
-        const cw = HULL_ATLAS.cell / HULL_ATLAS.width;
-        const ch = HULL_ATLAS.cell / HULL_ATLAS.height;
-        gl.uniform4f(U.u_cell, cell.c * cw, cell.r * ch, cw, ch);
-        gl.uniform1f(U.u_hull, 1);
-        const hl = hullOf(b);
-        gl.uniform3fv(U.u_accent,
-          (hl && typeof HULLS !== "undefined" && HULLS.LIVERY[hl.family]) || [0.8, 0.84, 0.9]);
-      } else {
-        gl.uniform1f(U.u_hull, 0);
+      const hull = hullOf(b);
+      if (hull) {
+        /* A hull turns in the plane, before the tilt, so it wants the heading
+           there. A station is lit a second time by the world it orbits. */
+        const host = b.station && byId[b.parent];
+        const hx = host ? host.scr.x - s.x : -dx, hy = host ? host.scr.y - s.y : -dy;
+        const hl = Math.hypot(hx, hy) || 1, near = host ? 0.42 : 0.10;
+        const head = HULLS.CRAFT.has(hull.family) ? Math.atan2(vy, vx) : sway(b.seed, r);
+        if (drawHull({ ...hull, x: s.x, y: s.y, r, head, lit, sel,
+                       ghost: dimGhost(b) ? 0.45 : 1.0, lx: dx / L, ly: dy / L, tint: b.tint,
+                       fill: (host ? host.tint : HULL_SKY).map(v => v * near),
+                       fx: hx / hl, fy: hy / hl })) { drawnBodies++; continue; }
       }
       // detail follows SCREEN COVERAGE, not zoom: a 40px body is cheap however
       // far in you are, and only a near-fullscreen one pays for deep octaves
       gl.uniform1f(U.u_detail, Math.min(1, (r * 2) / Math.min(W, H)));
-      gl.uniform1f(U.u_sel, (selected === b.id ? 1 : 0) + (hovered === b.id ? 0.4 : 0));
-      /* Big enough that the sprite would show its texels? Draw the real
-         thing instead. The quad's uniforms are already set and simply go
-         unused for this body — cheaper than restructuring the loop, and it
-         keeps one place where a body decides what it is. */
-      if (cell && drawHullMesh(b, s, r, lit, heading, dx / L, dy / L)) { drawnBodies++; continue; }
+      gl.uniform1f(U.u_sel, sel);
+      const worldTex = mapOf(b, r * DPR);
+      const auxTex = worldTex && MAPS[b.map].aux ? mapOf(b, r * DPR, "-aux") : null;
+      gl.uniform1f(U.u_map, worldTex ? 1 : 0);
+      gl.uniform1f(U.u_aux, auxTex ? 1 : 0);
+      if (worldTex) {
+        gl.uniform1i(U.u_mapTex, 2);
+        gl.uniform1i(U.u_mapAux, 3);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, worldTex);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, auxTex || worldTex);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1f(U.u_bump, MAPS[b.map].bump || 0);
+        gl.uniform1f(U.u_cloud, (t * 0.0012) % 1);
+      }
+
+      const rs = ringOf[b.id], strip = rs && r * DPR > 3 ? ringStrip(rs) : null;
+      gl.uniform2f(U.u_ring, strip ? rs.from : 0, strip ? rs.to : 0);
+      if (strip) {
+        gl.uniform1i(U.u_ringTex, 4);
+        drawRingHalf(b, rs, strip, -1, s, r, lit, dx / L, dy / L);
+      }
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (strip) drawRingHalf(b, rs, strip, 1, s, r, lit, dx / L, dy / L);
       drawnBodies++;
+    }
+  }
+
+  /* ── ships: discrete departures on transfer arcs ───────────────────────
+     Flown over everything else, as hulls. The class of craft says what is being
+     carried: freighters haul data in bulk, couriers carry a request and its
+     answer, probes bring back measurements, tenders come to do work. */
+  const SHIP_R = { freighter: 15, tender: 10, courier: 11, probe: 9 };
+  for (const sh of SHIPS)
+    sh._rgb = [1, 3, 5].map(i => parseInt(sh.hue.slice(i, i + 2), 16) / 255);
+
+  function drawShips() {
+    const sun = toScreen(0, 0);
+    for (const [i, sh] of SHIPS.entries()) {
+      sh._scr = null;
+      if (!CFG.ships) continue;
+      const A = byId[sh.from], B = byId[sh.to];
+      if (!A || !B) continue;
+      const u = ((((t + (sh.phase || 0)) % sh.period) + sh.period) % sh.period) / sh.period;
+      if (u > 0.78) continue;                      // in dock the rest of the cycle
+      const k = u / 0.78;
+      const p0 = toScreen(A.pos.x, A.pos.y), p1 = toScreen(B.pos.x, B.pos.y);
+      // bowed transfer arc, not a straight line
+      const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1, bow = 0.16;
+      const cx = (p0.x + p1.x) / 2 - (p1.y - p0.y) * bow, cy = (p0.y + p1.y) / 2 + (p1.x - p0.x) * bow;
+      const at = s => ({
+        x: (1-s)*(1-s)*p0.x + 2*(1-s)*s*cx + s*s*p1.x,
+        y: (1-s)*(1-s)*p0.y + 2*(1-s)*s*cy + s*s*p1.y
+      });
+      const q = at(k), craft = SHIP_R[sh.craft] ? sh.craft : "courier";
+      /* Not to scale, or there would be nothing to see: a readable size at any
+         zoom, growing a little on the way in, and never most of its own route.
+         It swells out of one dock and shrinks into the other. */
+      const r = Math.min(SHIP_R[craft] * Math.min(5, 0.62 + cam.zoom / 260), len * 0.12) *
+                Math.min(1, k * 9, (1 - k) * 9);
+      const scr = sh._scr = { x: q.x, y: q.y, r, at, k, hull: false };
+      if (r < 1.5 || q.x < -r || q.y < -r || q.x > W + r || q.y > H + r) continue;
+
+      const dx = sun.x - q.x, dy = sun.y - q.y, l = Math.hypot(dx, dy) || 1;
+      const tx = (1-k)*(cx-p0.x) + k*(p1.x-cx), ty = (1-k)*(cy-p0.y) + k*(p1.y-cy);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1f(U.u_focusAlpha, 1);
+      scr.hull = drawHull({
+        ...hullOf({ craft, seed: i }), x: q.x, y: q.y, r,
+        head: Math.atan2(ty / TILT, tx),           // the arc is on screen; the hull turns in the plane
+        lx: dx / l, ly: dy / l, fx: -dx / l, fy: -dy / l, fill: HULL_SKY.map(v => v * 0.10),
+        tint: STATION_TINT, accent: sh._rgb, lit: 1, ghost: 1,
+        sel: (selected === "ship:" + sh.id ? 1 : 0) });
     }
   }
 
@@ -1310,30 +1399,16 @@
 
     const shipLabels = [];
     readoutBox = null;
-    drawRings(ov, true);        // near half of every ring, over its planet
 
-    /* ── ships: discrete departures on transfer arcs ───────────────── */
-    if (CFG.ships) for (const sh of SHIPS) {
-      const A = byId[sh.from], B = byId[sh.to];
-      if (!A || !B) continue;
-      const u = ((((t + (sh.phase || 0)) % sh.period) + sh.period) % sh.period) / sh.period;
-      if (u > 0.78) { sh._scr = null; continue; }   // in dock the rest of the cycle
-      const k = u / 0.78;
-      const p0 = toScreen(A.pos.x, A.pos.y), p1 = toScreen(B.pos.x, B.pos.y);
-      // bowed transfer arc, not a straight line
-      const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
-      const nx = -(p1.y - p0.y), ny = (p1.x - p0.x);
-      const nl = Math.hypot(nx, ny) || 1;
-      const bow = Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.16;
-      const cx = mx + nx / nl * bow, cy = my + ny / nl * bow;
-      const at = s => ({
-        x: (1-s)*(1-s)*p0.x + 2*(1-s)*s*cx + s*s*p1.x,
-        y: (1-s)*(1-s)*p0.y + 2*(1-s)*s*cy + s*s*p1.y
-      });
-      // ion trail
+    /* ── ships: trails, and a point of light until the hull has landed ─ */
+    for (const sh of SHIPS) {
+      if (!sh._scr) continue;
+      const { at, k, r, hull } = sh._scr;
+      // ion trail, from the back of the hull rather than across it
+      const a = at(0), z = at(1), stern = hull ? 0.6 * r / (Math.hypot(z.x - a.x, z.y - a.y) || 1) : 0;
       ov.beginPath();
       for (let i = 0; i <= 22; i++) {
-        const s = Math.max(0, k - (i / 22) * 0.28);
+        const s = Math.max(0, k - stern - (i / 22) * 0.28);
         const p = at(s);
         i ? ov.lineTo(p.x, p.y) : ov.moveTo(p.x, p.y);
       }
@@ -1341,21 +1416,21 @@
       const tg = ov.createLinearGradient(q.x, q.y, at(Math.max(0, k - 0.28)).x, at(Math.max(0, k - 0.28)).y);
       tg.addColorStop(0, sh.hue + "99"); tg.addColorStop(1, sh.hue + "00");
       ov.strokeStyle = tg; ov.lineWidth = 1.15; ov.stroke();
-      // craft — subtle muted astronomical glow + crisp pinpoint
-      sh._scr = { x: q.x, y: q.y };
       const selShip = selected === "ship:" + sh.id;
-      ov.fillStyle = sh.hue + "1e";
-      ov.beginPath(); ov.arc(q.x, q.y, selShip ? 6.5 : 3.8, 0, TAU); ov.fill();
-      ov.fillStyle = sh.hue;
-      ov.beginPath(); ov.arc(q.x, q.y, selShip ? 3.0 : 1.75, 0, TAU); ov.fill();
+      if (!hull) {
+        ov.fillStyle = sh.hue + "1e";
+        ov.beginPath(); ov.arc(q.x, q.y, selShip ? 6.5 : 3.8, 0, TAU); ov.fill();
+        ov.fillStyle = sh.hue;
+        ov.beginPath(); ov.arc(q.x, q.y, selShip ? 3.0 : 1.75, 0, TAU); ov.fill();
+      }
       if (selShip) {
         ov.strokeStyle = "rgba(56,189,248,0.75)"; ov.lineWidth = 1;
-        ov.beginPath(); ov.arc(q.x, q.y, 11, 0, TAU); ov.stroke();
+        ov.beginPath(); ov.arc(q.x, q.y, Math.max(11, r + 3), 0, TAU); ov.stroke();
       }
       if (cam.zoom > 70) {
         ov.font = "500 8.5px " + FONT_MONO;
         const w = ov.measureText(sh.label.toUpperCase()).width;
-        shipLabels.push({ x: q.x + 7, y: q.y - 5, w, text: sh.label.toUpperCase(),
+        shipLabels.push({ x: q.x + Math.max(7, r * 0.8), y: q.y - Math.max(5, r * 0.5), w, text: sh.label.toUpperCase(),
                           hue: sh.hue });
       }
     }
@@ -1365,7 +1440,7 @@
           the chart rather than a web panel dropped on top of it. ────────── */
     const selShipObj = selected && selected.startsWith("ship:")
       ? SHIPS.find(z => "ship:" + z.id === selected) : null;
-    const anchor = selShipObj ? (selShipObj._scr && { ...selShipObj._scr, r: 9 })
+    const anchor = selShipObj ? (selShipObj._scr && { x: selShipObj._scr.x, y: selShipObj._scr.y, r: Math.max(9, selShipObj._scr.r) })
                  : (byId[selected] && byId[selected].scr);
     if (anchor) {
       const { x, y, r } = anchor;
@@ -1548,6 +1623,7 @@
     drawBackdrop();
     const t1 = performance.now();
     drawBodies(dt);
+    drawShips();
     const t2 = performance.now();
     drawOverlay();
     const t3 = performance.now();
@@ -2117,7 +2193,7 @@
     for (const sh of SHIPS) {                        // craft sit on top
       if (!sh._scr) continue;
       const d = Math.hypot(sh._scr.x - x, sh._scr.y - y);
-      if (d < 13 && d < bd) { bd = d; best = "ship:" + sh.id; }
+      if (d < Math.max(13, sh._scr.r) && d < bd) { bd = d; best = "ship:" + sh.id; }
     }
     if (best) return best;
     for (const b of bodies) {
@@ -2198,7 +2274,7 @@
         (b.pending ? `<div class="note"><b>Pending rename.</b> ${esc(b.pending)}</div>` : "") +
         (b.spec ? specList(b.spec) : "") +
         `<div class="rule-t"></div><dl class="spec">` +
-          `<dt>state</dt><dd>${esc(stateLabel[b.state] || b.state)}</dd>` +
+          `<dt>state</dt><dd>${esc(stateLabel[b.state] || b.state || "not monitored")}</dd>` +
           (b.a ? `<dt>orbit</dt><dd>${b.a.toFixed(3)} AU${parent ? " &middot; from " + esc(parent.name) : ""}</dd>` : "") +
         `</dl>`;
 

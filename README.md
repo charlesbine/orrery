@@ -74,8 +74,17 @@ Orbital radius encodes **trust distance** — from your core LAN planets out
 through tailnet boundary nodes, across the **heliopause**, and into interstellar
 space for less-trusted or off-tailnet VPSes. Real astronomical coordinates would
 collapse inner infrastructure and untrusted edge nodes together, so Orrery
-renders real procedural planets, moons, rings, asteroid belts, comets, and
+renders real planets, moons, rings, asteroid belts, comets, and
 beyond-heliopause stars over a **collision-solved topological layout**.
+
+Worlds a spacecraft has photographed wear the photograph: 19 surface maps from
+NASA, USGS and others, with the true axial tilts, Saturn's real ring profile, and
+Terra's clouds and city lights. A 512 px set covers the wide chart; the 2048 px map
+loads when you frame a world. Everything else, and any host that keeps its own
+name, uses a procedural surface. Set `map: "mars"` on a body in
+[`src/fleet.js`](src/fleet.js) to choose one, or `map: false` to refuse it. Sources
+and licences are in [`src/maps/CREDITS.md`](src/maps/CREDITS.md); rebuild them with
+`uv run dev/maps.py`.
 
 Every orbit (`a`, `e`) and the heliopause boundary are solved mathematically by
 [`dev/layout.js`](dev/layout.js) using confocal ellipse nesting and audited across
@@ -102,18 +111,21 @@ the system as color-coded **interplanetary transfer ships** arcing between their
 origin and destination hosts. Backups (`Restic`, `ZFS` replication, off-site
 mirrors), `MCP` gateway & tool-verdict traffic, `LLM` inference calls, CI
 runners, and telemetry streams each carry a muted orbital hue and fading trail,
-and every ship is clickable and searchable via `⌘K`. Define your own routes in
-`SHIPS` in [`src/fleet.js`](src/fleet.js).
+and every ship is clickable and searchable via `⌘K`. What a ship is says what it
+carries: freighters haul backups and media, couriers run requests, probes bring
+back measurements, tenders come to do work. Define your own routes in `SHIPS` in
+[`src/fleet.js`](src/fleet.js), with `craft` to choose the hull.
 
 ![Inner trust rings showing color-coded interplanetary transfer ships arcing between hosts](docs/media/transfer-ships.png)
 
-### Procedural 3D Spacecraft Hulls — Impostors Far, Real Meshes Near
+### 3D Spacecraft Hulls — Impostors Far, Real Meshes Near
 Services are **stations**, not planets. At wide zoom they orbit their host in
 concentric shells as baked normal-mapped sprites; zoom in past the threshold and
-Orrery seamlessly switches to real-time flat-shaded 3D WebGL meshes generated
-from the exact same procedural geometry.
+Orrery switches to live WebGL meshes of the same geometry. Both are lit by the
+chart's own sun with one physically based shader: metal, paint and foil, shadows
+the hull casts on itself, plating, and light bounced off the world below.
 
-![Close-up of the Traefik relay station rendered as a live 3D procedural hull mesh](docs/media/station-closeup.png)
+![Close-up of the Traefik relay station rendered as a live textured 3D hull](docs/media/station-closeup.png)
 
 ### Concentric Compose Shells & Light-as-State
 A Docker host's services arrange into concentric rings by compose stack
@@ -124,15 +136,27 @@ orbit, shell membership, and live health verdicts.
 
 ![Europa icy moon with seven concentric station shells and two-column HUD readout](docs/media/light-as-state.png)
 
-### Ten Procedural Hull Archetypes
+### Thirteen Hulls
 Each compose shell maps to a distinct spacecraft silhouette — `relay` dishes for
 edge proxies, `stack` spines for ops, `sensor` booms for observability, rotating
 `ring` wheels for home services, solar `wing` arrays for apps, glowing
-`radiator` fins for AI compute, `hab` docking hubs for gateways, plus three
-heading-aligned `craft` classes (`tender`, `courier`, `derelict`) for minor
-nodes and retiring appliances.
+`radiator` fins for AI compute, `hab` docking hubs for gateways, and an open
+`truss` for everything else. Five `craft` classes (`tender`, `courier`,
+`freighter`, `probe`, `derelict`) point where they are going, and serve as
+transfer ships, minor nodes and retiring appliances.
 
-![Hull Forge contact sheet displaying all 10 procedural 3D spacecraft archetypes](docs/media/hull-forge.png)
+![Hull Forge contact sheet showing all 84 ships](docs/media/hull-forge.png)
+
+There are 84 of them: eight of each station, some of the `ring`s liners glazed from floor
+to ceiling, and four of each craft. The 13 types are modelled in code in
+[`dev/shipyard/ships.js`](dev/shipyard/ships.js), out of a small hard-surface kit of
+bevelled solids, windows, docking ports, tanks and trusses, and every ship is one line of
+settings in [`dev/shipyard/fleet.js`](dev/shipyard/fleet.js): how many spokes, how big a
+dish, which tanks. They share one set of textures (3 MB). A model is 40 to 720 kB and
+is fetched the first time you come close to it, and if it is missing the simpler hull in
+[`src/hulls.js`](src/hulls.js) flies instead.
+
+![Vesta, a Raspberry Pi, drawn as the textured tender with three stations around it](docs/media/tender.png)
 
 ---
 
@@ -376,11 +400,21 @@ npm run bundle:check # Ensures single-file orrery.html matches src/
 npm test            # Auto-importer, Tailscale, solver, and status adapter unit tests
 ```
 
-Inspect individual procedural hulls in your browser by serving the repo root and
-opening `dev/forge.html?only=all&n=2` or `dev/contact.html`.
+Inspect hulls in your browser by serving the repo root (`python3 -m http.server 8000`) and opening
+`dev/viewer.html` (one ship at a time: turn it, zoom in, or strip it to its mesh),
+`dev/forge.html?only=all&n=8&size=220` (many at once; add `&generated=1` for the procedural ones), `dev/hull-sheet.html` (baked
+sprites) or `dev/contact.html`.
+
+To change a ship, edit its line in `dev/shipyard/fleet.js` and run `node dev/shipyard.js wing-3`
+(files count from 0, the viewer from 1), or `npm run ships` for all of them. For new ones,
+`node dev/shipyard.js --roll wing 5` prints five fresh lines to pick from; put the new
+count in `MODELS` in `src/hulls.js`. Then run `node dev/bake.js` for the sprites and `npm run bundle`. The textures
+come from `uv run dev/shipyard/sheets.py`, which needs a Mac for its lettering.
 
 ---
 
 ## License
 
-[MIT](LICENSE)
+Code is [MIT](LICENSE). The surface maps in `src/maps/` keep their own licences
+(public domain, CC0, CC BY 4.0 and CC BY-SA 3.0), listed in
+[`src/maps/CREDITS.md`](src/maps/CREDITS.md).

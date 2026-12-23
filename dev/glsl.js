@@ -57,14 +57,16 @@ const src = fs.readFileSync(SHADERS, "utf8");
   }
 }
 
-const { VS, FS, HULL_VS, HULL_FS } =
-  new Function(src + "return { VS, FS, HULL_VS, HULL_FS };")();
+const { VS, FS, HULL_VS, HULL_FS, SHADOW_VS, SHADOW_FS, RING_VS, RING_FS } =
+  new Function(src + "return { VS, FS, HULL_VS, HULL_FS, SHADOW_VS, SHADOW_FS, RING_VS, RING_FS };")();
 
 /* Every stage in the file, not just the body pair. The hull pass was added
    later and went unchecked until this line existed — which is the same way
    the undeclared-uniform bug this tool was written for got in. */
 const STAGES = [["vertex", VS], ["fragment", FS],
-                ["hull vertex", HULL_VS], ["hull fragment", HULL_FS]];
+                ["hull vertex", HULL_VS], ["hull fragment", HULL_FS],
+                ["shadow vertex", SHADOW_VS], ["shadow fragment", SHADOW_FS],
+                ["ring vertex", RING_VS], ["ring fragment", RING_FS]];
 
 // strip comments and string noise so declarations parse cleanly
 const clean = s => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
@@ -110,8 +112,8 @@ for (const [name, stage] of STAGES) {
 }
 
 // every uniform the JS uploads must exist in at least one stage
-const orrery = fs.readFileSync(
-  path.join(__dirname, "..", "src", "orrery.js"), "utf8");
+const orrery = ["orrery.js", "hullpass.js"].map(f => fs.readFileSync(
+  path.join(__dirname, "..", "src", f), "utf8")).join("\n");
 /* ALL of them. This matched only the first list, which happened to be the body
    pass — so when the hull program arrived with its own uniforms they were
    never checked, and an undeclared one there would have linked to nothing and

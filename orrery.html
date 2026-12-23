@@ -664,14 +664,14 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
     spec:[["segment","10.10.0.0/24"],["gateway","OPNsense · .1"],["switch","10 GbE core"]] },
 
   { id:"mercury", name:"Mercury", desig:"GPU / AI compute", kind:"rock",
-    a:1.05, e:0.04, rad:13, tint:[0.72,0.66,0.58], state:"ok", tier:1,
+    a:1.05, e:0.022, rad:13, tint:[0.72,0.66,0.58], state:"ok", tier:1,
     role:"RTX 4090 · 64 GB RAM",
     desc:"Closest to the sun, hottest body, hottest box. Runs local inference, image generation, and speech-to-text on the fastest orbit in the system.",
     spec:[["runs","Ollama · Open WebUI"],["also","ComfyUI · Whisper"],["metrics","→ Europa Prometheus"],["orbit","innermost · fastest"]] },
 
   { id:"jupiter", name:"Jupiter", desig:"Proxmox hypervisor", kind:"gas",
     surface:"banded",
-    a:9.3, e:0.02, rad:30, tint:[0.80,0.71,0.56], state:"ok", tier:1,
+    a:9.3, e:0.003, rad:30, tint:[0.80,0.71,0.56], state:"ok", tier:1,
     role:"Xeon · 64 GB ECC · ZFS",
     desc:"The largest body in the system, carrying two active VMs as moons and two reserved Galilean slots. Real astronomy and real rack topology agree here.",
     spec:[["moons","Europa · Ganymede"],["reserved","Io · Callisto"],["ram","64 GB ECC"],["storage","NVMe mirror"]] },
@@ -683,7 +683,7 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
     spec:[["products",_SERVICES.filter(s => s.host === "europa").length + " stations"],["ram","32 GB"],["edge","Traefik :443"],["auth","Authentik SSO"]] },
 
   { id:"ganymede", name:"Ganymede", desig:"OPNsense firewall", kind:"rock",
-    parent:"jupiter", a:1.699, e:0.02, rad:9.5, tint:[0.58,0.55,0.52],
+    parent:"jupiter", a:1.69, e:0.015, rad:9.5, tint:[0.58,0.55,0.52],
     state:"ok", tier:1, role:"VM on Jupiter · 10.10.0.1",
     desc:"The only moon in the solar system with its own magnetosphere — a real magnetic field deflecting incoming particles. Every packet entering the lab crosses this perimeter firewall first.",
     spec:[["address","10.10.0.1"],["field","own magnetosphere"],["wan","fiber uplink"]] },
@@ -695,31 +695,31 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
     spec:[["status","name reserved"],["fits","an edge-facing guest"]] },
 
   { id:"callisto", name:"Callisto", desig:"reserved", kind:"reserved",
-    parent:"jupiter", a:1.965, rad:6.5, tint:[0.51,0.55,0.97],
+    parent:"jupiter", a:1.948, rad:6.5, tint:[0.51,0.55,0.97],
     state:"reserved", tier:3, role:"unallocated Jovian slot",
     desc:"Most cratered object known, outermost Galilean, sitting beyond the main radiation belt. Held for the next VM on the hypervisor.",
     spec:[["status","name reserved"],["fits","an archival / backup guest"]] },
 
   { id:"ceres", name:"Ceres", desig:"TrueNAS Scale", kind:"rock",
-    a:5.05, e:0.05, rad:9.5, tint:[0.63,0.61,0.57], state:"ok", tier:1,
+    a:5.05, e:0.006, rad:9.5, tint:[0.63,0.61,0.57], state:"ok", tier:1,
     role:"bulk ZFS storage · Forgejo · Immich",
     desc:"Largest body in the main belt. Carries the ZFS storage pool, self-hosted Git forge, photo archive, S3 object storage, and encrypted Restic repositories.",
     spec:[["storage","64 TB RAIDZ2"],["link","10 GbE → Europa"],["runs","Forgejo · Immich · MinIO"]] },
 
   { id:"vesta", name:"Vesta", desig:"Raspberry Pi 5", kind:"craft", craft:"tender",
-    a:4.5, e:0.04, rad:4.5, tint:[0.55,0.62,0.70], state:"ok", tier:2,
+    a:4.5, e:0.005, rad:4.5, tint:[0.55,0.62,0.70], state:"ok", tier:2,
     role:"Home Assistant · Zigbee2MQTT",
     desc:"Named for the Roman goddess of the hearth and home. Runs local-only home automation with a dedicated Zigbee coordinator and MQTT broker.",
     spec:[["runs","Home Assistant"],["radio","Zigbee2MQTT · PoE"],["broker","Mosquitto"]] },
 
   { id:"pallas", name:"Pallas", desig:"Media mini-PC", kind:"craft", craft:"courier",
-    a:5.6, e:0.04, rad:4.2, tint:[0.52,0.68,0.66], state:"ok", tier:2,
+    a:5.6, e:0.005, rad:4.2, tint:[0.52,0.68,0.66], state:"ok", tier:2,
     role:"Jellyfin · Navidrome · Audiobookshelf",
     desc:"Low-power Intel QuickSync node dedicated to hardware transcoding and media streaming from the Ceres storage pool.",
     spec:[["transcode","Intel QuickSync"],["runs","Jellyfin · Navidrome"],["also","Audiobookshelf"]] },
 
   { id:"deimos", name:"Deimos", desig:"Pi-hole · retiring", kind:"craft", craft:"derelict",
-    a:6.15, e:0.04, rad:3.8, tint:[0.44,0.42,0.46], state:"fading", tier:2,
+    a:6.15, e:0.005, rad:3.8, tint:[0.44,0.42,0.46], state:"fading", tier:2,
     role:"legacy DNS → AdGuard Home on Europa",
     desc:"Dimming as DNS filtering migrates to AdGuard Home on Europa. Orrery keeps fading hosts in orbit until decommissioned — a dashboard would have deleted it on day one.",
     spec:[["successor","AdGuard Home @ Europa"],["status","decommissioning"]] },
@@ -739,63 +739,63 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
 
 /* ── Ships: discrete, scheduled transfers. ───────────────────────────── */
 const SHIPS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  { id:"mcp-gateway", from:"charon", to:"europa", period: 9, phase: 1.5, hue:"#969fe8", corridor:true,
+  { id:"mcp-gateway", from:"charon", to:"europa", period: 9, phase: 1.5, hue:"#969fe8", craft:"courier", corridor:true,
     label:"mcp gateway", cadence:"on demand",
     desc:"Scoped agent tool calls crossing from the perimeter edge through a WireGuard ACL into Europa's outer gateway ring.",
     spec:[["route","Charon → Gateway @ Europa"],["transport","WireGuard"],
           ["policy","HITL approval gate"]] },
 
-  { id:"mcp-verdict", from:"europa", to:"charon", period: 13, phase: 6.0, hue:"#b1a2dc",
+  { id:"mcp-verdict", from:"europa", to:"charon", period: 13, phase: 6.0, hue:"#b1a2dc", craft:"courier",
     label:"tool verdict", cadence:"on demand",
     desc:"Approved MCP responses and audit receipts returning across the gateway boundary.",
     spec:[["route","Gateway @ Europa → Charon"],["audit","append-only log"]] },
 
-  { id:"backup-sync", from:"europa", to:"ceres", period: 16, phase: 3.5, hue:"#9bc8e4",
+  { id:"backup-sync", from:"europa", to:"ceres", period: 16, phase: 3.5, hue:"#9bc8e4", craft:"freighter",
     label:"restic snapshot", cadence:"nightly",
     desc:"Incremental encrypted snapshots of container volumes and PostgreSQL dumps pushed to Ceres's ZFS pool.",
     spec:[["route","Europa → Restic @ Ceres"],["transport","10 GbE LAN"],["retention","7d / 4w / 12m"]] },
 
-  { id:"offsite-archive", from:"ceres", to:"polaris", period: 28, phase: 9.0, hue:"#e2c496",
+  { id:"offsite-archive", from:"ceres", to:"polaris", period: 28, phase: 9.0, hue:"#e2c496", craft:"freighter",
     label:"off-site backup", cadence:"every 6h",
     desc:"Encrypted backup chunks replicated past the heliopause to off-site object storage so a local failure never means data loss.",
     spec:[["cadence","every 6 hours"],["encryption","client-side AES-256"],["target","beyond heliopause"]] },
 
-  { id:"gpu-inference", from:"europa", to:"mercury", period: 10, phase: 4.2, hue:"#d9a37c",
+  { id:"gpu-inference", from:"europa", to:"mercury", period: 10, phase: 4.2, hue:"#d9a37c", craft:"courier",
     label:"llm inference", cadence:"on demand",
     desc:"Local embedding, transcription, and LLM requests routed from Europa services to Mercury's GPU box.",
     spec:[["route","Europa → Ollama @ Mercury"],["transport","10 GbE LAN"]] },
 
-  { id:"metrics-push", from:"mercury", to:"europa", period: 14, phase: 10.1, hue:"#8ac2ad",
+  { id:"metrics-push", from:"mercury", to:"europa", period: 14, phase: 10.1, hue:"#8ac2ad", craft:"probe",
     label:"gpu telemetry", cadence:"continuous",
     desc:"Mercury exports GPU thermals, VRAM utilization, and inference latency metrics to Prometheus on Europa.",
     spec:[["route","Mercury → Prometheus @ Europa"],["metrics","DCGM + node_exporter"]] },
 
-  { id:"ci-deploy", from:"ceres", to:"europa", period: 20, phase: 11.4, hue:"#83bab8",
+  { id:"ci-deploy", from:"ceres", to:"europa", period: 20, phase: 11.4, hue:"#83bab8", craft:"tender",
     label:"forgejo runner", cadence:"on push",
     desc:"Builds container images from Forgejo repositories and rolls out updated Compose stacks on Europa.",
     spec:[["route","Forgejo @ Ceres → Europa"],["trigger","main branch push"]] },
 
-  { id:"mqtt-events", from:"vesta", to:"europa", period: 11, phase: 7.3, hue:"#9cc49e",
+  { id:"mqtt-events", from:"vesta", to:"europa", period: 11, phase: 7.3, hue:"#9cc49e", craft:"probe",
     label:"mqtt telemetry", cadence:"continuous",
     desc:"Home Assistant & Zigbee2MQTT sensor events streaming from Vesta into Europa's observability stack.",
     spec:[["route","Vesta → Mosquitto @ Europa"],["protocol","MQTT over TLS"]] },
 
-  { id:"media-stream", from:"ceres", to:"pallas", period: 15, phase: 2.1, hue:"#cc9cb4",
+  { id:"media-stream", from:"ceres", to:"pallas", period: 15, phase: 2.1, hue:"#cc9cb4", craft:"freighter",
     label:"media feed", cadence:"on demand",
     desc:"High-bitrate media libraries mounted read-only from Ceres into Pallas for QuickSync hardware transcoding.",
     spec:[["route","Ceres ZFS → Pallas"],["mount","NFSv4 read-only"]] },
 
-  { id:"firewall-logs", from:"ganymede", to:"europa", period: 12, phase: 8.6, hue:"#cf9599",
+  { id:"firewall-logs", from:"ganymede", to:"europa", period: 12, phase: 8.6, hue:"#cf9599", craft:"probe",
     label:"syslog stream", cadence:"continuous",
     desc:"OPNsense perimeter firewall logs forwarded from Ganymede into Loki on Europa.",
     spec:[["route","Ganymede → Loki @ Europa"],["protocol","syslog TLS"]] },
 
-  { id:"zfs-mirror", from:"jupiter", to:"ceres", period: 22, phase: 14.0, hue:"#8fbcd4",
+  { id:"zfs-mirror", from:"jupiter", to:"ceres", period: 22, phase: 14.0, hue:"#8fbcd4", craft:"freighter",
     label:"vm snapshot", cadence:"hourly",
     desc:"Proxmox ZFS send/recv snapshots replicating VM disks from Jupiter to Ceres's RAIDZ2 pool.",
     spec:[["route","Jupiter → Ceres"],["transport","ZFS send/recv"]] },
 
-  { id:"status-probe", from:"polaris", to:"ganymede", period: 17, phase: 5.5, hue:"#dcd19c",
+  { id:"status-probe", from:"polaris", to:"ganymede", period: 17, phase: 5.5, hue:"#dcd19c", craft:"probe",
     label:"edge probe", cadence:"every 60s",
     desc:"External uptime and TLS expiry probes reaching back across the heliopause to verify public ingress.",
     spec:[["route","Polaris → Ganymede"],["checks","HTTPS + TLS expiry"]] },
@@ -803,8 +803,8 @@ const SHIPS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] :
 
 /* ── Reserved names holding empty orbits. ────────────────────────────── */
 const RESERVED = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  ["Vega", 12.304, 0.016], ["Meridian", 15.748, 0.016], ["Corona", 16.932, 0.012],
-  ["Zenith", 18.195, 0.012], ["Pulsar", 19.375, 0.012],
+  ["Vega", 12.304, 0.002], ["Meridian", 15.748, 0.001], ["Corona", 17.354, 0.001],
+  ["Zenith", 18.548, 0.001], ["Pulsar", 19.692, 0.001],
 ];
 
 /* ── Concentric station shells, INNERMOST FIRST. ─────────────────────── */
@@ -848,7 +848,7 @@ const GHOSTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     spec:[["distance","384,400 km"],["recession","3.8 cm / year"]] },
 
   { id:"mars", name:"Mars", desig:"fourth planet", kind:"rock", surface:"cratered",
-    atmo:0.28, a:3.969, e:0.067, rad:13, tint:[0.78,0.46,0.30], allocated:false,
+    atmo:0.28, a:3.969, e:0.006, rad:13, tint:[0.78,0.46,0.30], allocated:false,
     role:"1.52 AU · 687-day year",
     desc:"Carries Olympus Mons (22 km high) and Valles Marineris (4,000 km long), with an unexplained northern-lowland / southern-highland dichotomy.",
     spec:[["real orbit","1.52 AU"],["Olympus Mons","22 km tall"],["moons","Phobos · Deimos"]] },
@@ -860,43 +860,43 @@ const GHOSTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     spec:[["orbit","9,376 km"],["period","7h 39m"]] },
 
   { id:"hygiea", name:"Hygiea", desig:"asteroid 10 Hygiea", kind:"rock", surface:"regolith",
-    a:5.877, e:0.046, rad:5.5, tint:[0.48,0.50,0.52], allocated:false,
+    a:5.877, e:0.004, rad:5.5, tint:[0.48,0.50,0.52], allocated:false,
     role:"3.14 AU · fourth-largest",
     desc:"Fourth-largest main-belt object, nearly spherical without a giant impact basin to show for its size.",
     spec:[["real orbit","3.14 AU"],["diameter","434 km"]] },
 
   { id:"saturn", name:"Saturn", desig:"sixth planet", kind:"gas", surface:"regolith",
-    atmo:1.0, a:14.012, e:0.015, rad:31, tint:[0.86,0.78,0.58], allocated:false,
+    atmo:1.0, a:14.012, e:0.002, rad:31, tint:[0.86,0.78,0.58], allocated:false,
     role:"9.58 AU · 29-year orbit",
     desc:"Less dense than water. Its water-ice rings span 280,000 km yet are under 100 metres thick, with a persistent hexagonal jet stream at the north pole.",
     spec:[["real orbit","9.58 AU"],["density","0.69 g/cm³"],["rings","<100 m thick"]] },
 
   { id:"titan", name:"Titan", desig:"Saturn's largest moon", kind:"rock", surface:"veiled",
-    atmo:1.0, parent:"saturn", a:1.014, e:0.03, rad:9, tint:[0.80,0.62,0.34], allocated:false,
+    atmo:1.0, parent:"saturn", a:1.011, e:0.03, rad:9, tint:[0.80,0.62,0.34], allocated:false,
     role:"1.2 million km · methane cycle",
     desc:"The only body besides Earth with stable surface liquid — lakes and rivers of methane and ethane under an opaque orange haze.",
     spec:[["atmosphere","1.45× Earth pressure"],["surface temp","−179 °C"]] },
 
   { id:"enceladus", name:"Enceladus", desig:"Saturn's ice moon", kind:"ice", surface:"icy",
-    parent:"saturn", a:0.788, e:0.01, rad:5, tint:[0.94,0.96,0.98], allocated:false,
+    parent:"saturn", a:0.785, e:0.01, rad:5, tint:[0.94,0.96,0.98], allocated:false,
     role:"238,000 km · geysers",
     desc:"Vents subsurface ocean plumes from south polar fractures, actively feeding Saturn's E ring.",
     spec:[["albedo","0.81 — brightest in the system"],["feeds","Saturn's E ring"]] },
 
   { id:"uranus", name:"Uranus", desig:"seventh planet", kind:"gas", surface:"regolith",
-    atmo:1.0, a:16.323, e:0.015, rad:24, tint:[0.62,0.84,0.86], allocated:false,
+    atmo:1.0, a:16.551, e:0.001, rad:24, tint:[0.62,0.84,0.86], allocated:false,
     role:"19.2 AU · 84-year orbit",
     desc:"Tipped 98° onto its side, giving each pole 42 years of continuous sunlight followed by 42 years of darkness.",
     spec:[["real orbit","19.2 AU"],["axial tilt","97.8°"]] },
 
   { id:"miranda", name:"Miranda", desig:"Uranian moon", kind:"ice", surface:"icy",
-    parent:"uranus", a:0.309, e:0.01, rad:4.5, tint:[0.80,0.84,0.86], allocated:false,
+    parent:"uranus", a:0.469, e:0.01, rad:4.5, tint:[0.80,0.84,0.86], allocated:false,
     role:"129,900 km · Verona Rupes",
     desc:"Carries Verona Rupes, the tallest known cliff in the solar system at up to 20 km.",
     spec:[["Verona Rupes","up to 20 km"],["diameter","470 km"]] },
 
   { id:"neptune", name:"Neptune", desig:"eighth planet", kind:"gas", surface:"regolith",
-    atmo:1.0, a:17.556, e:0.01, rad:23, tint:[0.30,0.44,0.82], allocated:false,
+    atmo:1.0, a:17.951, e:0.001, rad:23, tint:[0.30,0.44,0.82], allocated:false,
     role:"30.1 AU · 165-year orbit",
     desc:"Discovered by mathematics before observation, driven by an internal heat source powering 2,100 km/h winds.",
     spec:[["real orbit","30.1 AU"],["winds","2,100 km/h"]] },
@@ -908,13 +908,13 @@ const GHOSTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     spec:[["orbit","retrograde — captured"],["surface","−235 °C"]] },
 
   { id:"pluto", name:"Pluto", desig:"dwarf planet", kind:"rock", surface:"cratered",
-    atmo:0.15, a:18.778, e:0.011, rad:9, tint:[0.76,0.68,0.58], allocated:false,
+    atmo:0.15, a:19.12, e:0.001, rad:9, tint:[0.76,0.68,0.58], allocated:false,
     role:"39.5 AU · Kuiper belt",
     desc:"Home to Sputnik Planitia, a nitrogen-ice glacier the size of Texas. Charon orbits it here, right at the outer trust edge.",
     spec:[["real orbit","39.5 AU"],["glacier","Sputnik Planitia"]] },
 
   { id:"eris", name:"Eris", desig:"dwarf planet", kind:"rock", surface:"icy",
-    a:19.563, e:0.013, rad:8, tint:[0.88,0.88,0.90], allocated:false,
+    a:19.858, e:0.001, rad:8, tint:[0.88,0.88,0.90], allocated:false,
     role:"67.8 AU · outer boundary",
     desc:"Discovered in 2005 and 27% more massive than Pluto, triggering the 2006 IAU planetary reclassification.",
     spec:[["real orbit","67.8 AU"],["mass","1.27× Pluto"]] },
@@ -1035,7 +1035,7 @@ if (_SYNC && _SYNC.orbits) {
    ═══════════════════════════════════════════════════════════════════ */
 
 const BELTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  { id: "main",   from: 4.25, to: 6.43, count: 620, size: 1.15,
+  { id: "main",   from: 4.41, to: 6.22, count: 620, size: 1.15,
     tint: "196,212,232",
     spanIds: ["vesta", "ceres", "pallas", "hygiea", "deimos"],
     resonanceHost: "jupiter",
@@ -1046,7 +1046,7 @@ const BELTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] :
     resonanceHost: "jupiter",
     bandResonance: [2, 3],
     gaps: [] },
-  { id: "kuiper", from: 18.21, to: 19.9, count: 420, size: 1.0,
+  { id: "kuiper", from: 18.74, to: 19.96, count: 420, size: 1.0,
     tint: "150,172,204",
     spanIds: ["pluto", "eris"],
     gaps: [] },
@@ -1059,16 +1059,68 @@ const SWARMS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     tint:"206,198,176", label:"Trojan camp · L5" },
 ];
 
+/* ── real surfaces ────────────────────────────────────────────────────────
+   Worlds that have been photographed. A host picks its map up by its id, or
+   names one with `map: "mars"`; `map: false` keeps the procedural surface.
+   `bump` is how much of the map's shading reads as relief: none for cloud
+   tops, a lot for a cratered rock. Files and licences: src/maps/CREDITS.md. */
+const MAPS = {
+  sol: {}, venus: {}, jupiter: {}, saturn: {}, uranus: {}, neptune: {},
+  mercury:   { bump: 0.90 },
+  terra:     { bump: 0.18, aux: true },
+  luna:      { bump: 0.90 },
+  mars:      { bump: 0.60 },
+  io:        { bump: 0.35 },
+  europa:    { bump: 0.35 },
+  ganymede:  { bump: 0.45 },
+  callisto:  { bump: 0.55 },
+  enceladus: { bump: 0.45 },
+  triton:    { bump: 0.45 },
+  pluto:     { bump: 0.45 },
+  ceres:     { bump: 0.70 },
+  miranda:   { bump: 0.60 },
+};
+const MAP_ALIAS = { sun: "sol", earth: "terra", moon: "luna" };
+
+/* Which way each pole points: [axial tilt, compass bearing of the lean], both
+   in degrees. Tilts are real; bearings are chosen so the lean shows. A tilt
+   past 90 is a world spinning backwards, which is how Uranus, Triton and
+   Venus are described in their own entries. Anything not listed stands upright
+   on the orbital plane. */
+const AXIS = {
+  terra: [23.4, 20], mars: [25.2, 340], saturn: [26.7, 20], neptune: [28.3, 200],
+  jupiter: [3.1, 0], luna: [6.7, 0], venus: [177.4, 0], titan: [26.7, 20],
+  enceladus: [26.7, 20], pluto: [60, 300], charon: [60, 300],
+  /* Uranus and Miranda share an axis, on its side and pointed near the viewer:
+     the way Voyager 2 saw them, and the only half of Miranda anyone has seen. */
+  uranus: [97.8, 235], miranda: [97.8, 235],
+  triton: [157, 0],
+};
+
+FLEET.forEach(b => {
+  const key = b.map === undefined ? b.id : b.map;
+  const id = MAP_ALIAS[key] || key;
+  // a host called "mars" that has been cast as a spacecraft is still a spacecraft
+  const world = ["star", "gas", "ice", "rock"].includes(b.kind);
+  b.map = world && Object.hasOwn(MAPS, id) ? id : null;
+  if (b.axis === undefined) b.axis = AXIS[id] || [0, 0];
+});
+
+/* Radii are in planet radii. `strip` is a photographed profile in src/maps/;
+   `bands` describe one by hand. */
 const RINGS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  { host: "saturn", bands: [
-    { from: 1.24, to: 1.52, alpha: 0.30, tint: "224,208,172" },
-    { from: 1.55, to: 1.95, alpha: 0.62, tint: "238,226,196" },
-    { from: 1.99, to: 2.28, alpha: 0.42, tint: "226,214,186" },
+  { host: "saturn", from: 1.24, to: 2.27, strip: "saturn-ring.png" },
+  { host: "jupiter", from: 1.16, to: 1.58, bands: [
+    { from: 1.24, to: 1.47, alpha: 0.10, tint: "196,170,140" },
+    { from: 1.47, to: 1.56, alpha: 0.26, tint: "214,186,150" },
   ]},
-  { host: "jupiter", bands: [
-    { from: 1.16, to: 1.28, alpha: 0.16, tint: "196,180,150" },
-    { from: 1.31, to: 1.42, alpha: 0.42, tint: "224,206,172" },
-    { from: 1.45, to: 1.58, alpha: 0.14, tint: "200,190,166" },
+  { host: "uranus", from: 1.28, to: 1.66, bands: [
+    { from: 1.310, to: 1.318, alpha: 0.34, tint: "150,160,168" },
+    { from: 1.330, to: 1.337, alpha: 0.34, tint: "150,160,168" },
+    { from: 1.410, to: 1.420, alpha: 0.40, tint: "150,160,168" },
+    { from: 1.446, to: 1.456, alpha: 0.40, tint: "150,160,168" },
+    { from: 1.522, to: 1.534, alpha: 0.38, tint: "150,160,168" },
+    { from: 1.625, to: 1.650, alpha: 0.68, tint: "176,186,194" },
   ]},
 ];
 
@@ -1080,7 +1132,7 @@ const K_COMET = 0.50;
 
 /* The trust boundary, drawn. Beyond it the layout stops being ours and the real
    sky takes over — which is why Polaris is allowed a real celestial position. */
-let HELIOPAUSE = 20.8;
+let HELIOPAUSE = 20.9;
 if (_SYNC && typeof _SYNC.heliopause === "number") HELIOPAUSE = _SYNC.heliopause;
 </script>
 
@@ -1412,8 +1464,8 @@ if (typeof window !== "undefined") window.GREEBLE = GREEBLE_API;
      +y  across the orbital plane
      +z  up, out of the plane
 
-   MATERIALS are indices, resolved to colour at bake time:
-     0 hull · 1 panel (darker) · 2 strut · 3 fitting (bright) · 4 window (emits)
+   MATERIALS are indices into the MATERIALS table below, which both the baker
+   and the live shader read.
    ───────────────────────────────────────────────────────────────────────── */
 
 const HULL = 0, PANEL = 1, STRUT = 2, FITTING = 3, WINDOW = 4;
@@ -1454,6 +1506,62 @@ const RADTUBE = 9;
 const ACCENT = 10;   // wears the family's livery colour
 const ION = 11;      // a cold electric drive, as against a chemical one
 const PLUME = 12;    // exhaust, intensity ramped along its length
+const FOIL = 13;     // gold thermal blanket, over tanks and instruments
+
+/* What the modelled hulls are made of. All of it comes off two sheets that every
+   ship shares: src/ships/plate.webp for the first run, trim.webp for the third. The
+   rest have no texture. PANE is glass you can see through, and is not lit by the sun
+   so much as crossed by it; ROOM is a lamplit interior. */
+const MODEL = {
+  WHITE: 14, GREY: 15, MID: 16, DARK: 17, BLACK: 18, STEEL: 19, COPPER: 20, YELLOW: 21, ORANGE: 22,
+  PAINT: 23, RED: 24, SCORCHED: 25,
+  LAMP: 26, BEACON: 27, GLASS: 28, HOT: 29,
+  CELLS: 30, BLANKET: 31, DECAL: 32, WORKS: 33,
+  PANE: 34, ROOM: 35, LEAF: 36,
+};
+
+/* What each index is made of: linear base colour, metalness, roughness, and how
+   much of that colour it emits. ACCENT, ION and PLUME take the livery instead of
+   the colour here. The only copy: the baker and the vertex shader both read it. */
+const MATERIALS = [
+  { base: [0.300, 0.325, 0.360], metal: 0.55, rough: 0.44, emit: 0 },     // hull
+  { base: [0.085, 0.100, 0.125], metal: 0.55, rough: 0.55, emit: 0 },     // panel
+  { base: [0.150, 0.162, 0.180], metal: 0.80, rough: 0.38, emit: 0 },     // strut
+  { base: [0.420, 0.440, 0.470], metal: 0.92, rough: 0.26, emit: 0 },     // fitting
+  { base: [1.000, 0.640, 0.270], metal: 0.00, rough: 0.40, emit: 1.5 },   // window
+  { base: [0.430, 0.445, 0.470], metal: 0.10, rough: 0.70, emit: 0 },     // dish
+  { base: [0.010, 0.016, 0.070], metal: 0.30, rough: 0.16, emit: 0 },     // solar
+  { base: [0.620, 0.640, 0.660], metal: 0.02, rough: 0.78, emit: 0 },     // radiator panel
+  { base: [1.000, 0.330, 0.070], metal: 0.00, rough: 0.50, emit: 2.0 },   // engine
+  { base: [0.420, 0.130, 0.030], metal: 0.40, rough: 0.32, emit: 0.16 },  // radiator tube
+  { base: [1, 1, 1],             metal: 0.10, rough: 0.52, emit: 0 },     // accent paint
+  { base: [1, 1, 1],             metal: 0.00, rough: 0.50, emit: 2.0 },   // ion
+  { base: [1, 1, 1],             metal: 0.00, rough: 1.00, emit: 1 },     // plume
+  { base: [0.780, 0.430, 0.110], metal: 0.95, rough: 0.34, emit: 0 },     // foil
+  { base: [0.500, 0.505, 0.505], metal: 0.00, rough: 0.46, emit: 0 },     // white
+  { base: [0.250, 0.258, 0.272], metal: 0.05, rough: 0.48, emit: 0 },     // grey
+  { base: [0.140, 0.148, 0.162], metal: 0.15, rough: 0.50, emit: 0 },     // mid
+  { base: [0.045, 0.049, 0.057], metal: 0.20, rough: 0.50, emit: 0 },     // dark
+  { base: [0.010, 0.011, 0.013], metal: 0.00, rough: 0.75, emit: 0 },     // black
+  { base: [0.480, 0.490, 0.510], metal: 0.90, rough: 0.34, emit: 0 },     // steel
+  { base: [0.640, 0.330, 0.170], metal: 0.90, rough: 0.36, emit: 0 },     // copper
+  { base: [0.780, 0.500, 0.030], metal: 0.00, rough: 0.50, emit: 0 },     // yellow
+  { base: [0.700, 0.200, 0.035], metal: 0.00, rough: 0.52, emit: 0 },     // orange
+  { base: [1, 1, 1],             metal: 0.00, rough: 0.45, emit: 0 },     // livery paint
+  { base: [0.500, 0.035, 0.025], metal: 0.00, rough: 0.50, emit: 0 },     // red
+  { base: [0.090, 0.080, 0.075], metal: 0.75, rough: 0.48, emit: 0 },     // scorched
+  { base: [1.000, 0.640, 0.300], metal: 0.00, rough: 0.40, emit: 0.85 },   // lamp
+  { base: [1, 1, 1],             metal: 0.00, rough: 0.40, emit: 1.8 },   // beacon, in the livery
+  { base: [0.006, 0.009, 0.014], metal: 0.00, rough: 0.08, emit: 0 },     // glass
+  { base: [0.850, 0.270, 0.045], metal: 0.10, rough: 0.42, emit: 0.16 },  // hot pipe
+  { base: [1.300, 1.300, 1.300], metal: 0.15, rough: 0.24, emit: 0 },     // solar cells
+  { base: [0.900, 0.560, 0.180], metal: 0.95, rough: 0.30, emit: 0 },     // gold blanket
+  { base: [0.500, 0.505, 0.505], metal: 0.00, rough: 0.46, emit: 0 },     // decals, on white
+  { base: [0.300, 0.310, 0.330], metal: 0.55, rough: 0.46, emit: 0 },     // machinery
+  { base: [0.170, 0.200, 0.250], metal: 1.00, rough: 0.12, emit: 0 },     // window pane, coated
+  { base: [1.000, 0.580, 0.260], metal: 0.00, rough: 0.55, emit: 0.42 },  // lamplit room
+  { base: [0.060, 0.105, 0.030], metal: 0.00, rough: 0.80, emit: 0.10 },  // leaves
+];
 
 const LIVERY = {
   sensor:   [0.36, 0.80, 0.92],   // cold cyan — cryo-cooled optics
@@ -1461,6 +1569,8 @@ const LIVERY = {
   hab:      [0.72, 0.52, 0.95],   // violet — the gateway everything docks at
   truss:    [0.95, 0.74, 0.22],   // hazard yellow — unclassified freight
   tender:   [0.98, 0.72, 0.30],   // warm, matching its chemical engines
+  freighter:[0.94, 0.50, 0.24],   // container orange
+  probe:    [0.62, 0.86, 1.00],
   courier:  [0.42, 0.68, 1.00],   // ion blue, matching its drives
   derelict: [0.62, 0.30, 0.26],   // oxidised; nothing here is being maintained
   relay:    [0.80, 0.84, 0.90],   // unused — the dish is the mark
@@ -1473,7 +1583,7 @@ const LIVERY = {
    part that matters most. Node requires it; the forge preloads it. */
 const G = (typeof require !== "undefined") ? require("./greeble.js") : window.GREEBLE;
 const MATS = { HULL, PANEL, STRUT, FITTING, WINDOW, DISH, SOLAR, RADPANEL,
-               ENGINE, RADTUBE, ACCENT, ION, PLUME };
+               ENGINE, RADTUBE, ACCENT, ION, PLUME, FOIL };
 
 /* The side of a hull the chart can actually SEE.
  *
@@ -1513,12 +1623,12 @@ function box(m, cx, cy, cz, sx, sy, sz, mats) {
   const M = Array.isArray(mats) ? mats : [mats, mats, mats, mats, mats, mats];
   const x0 = cx - sx, x1 = cx + sx, y0 = cy - sy, y1 = cy + sy, z0 = cz - sz, z1 = cz + sz;
   const P = (x, y, z) => [x, y, z];
-  addQuad(m, P(x0,y0,z0), P(x0,y1,z0), P(x0,y1,z1), P(x0,y0,z1), M[0]);
-  addQuad(m, P(x1,y0,z0), P(x1,y0,z1), P(x1,y1,z1), P(x1,y1,z0), M[1]);
-  addQuad(m, P(x0,y0,z0), P(x0,y0,z1), P(x1,y0,z1), P(x1,y0,z0), M[2]);
-  addQuad(m, P(x0,y1,z0), P(x1,y1,z0), P(x1,y1,z1), P(x0,y1,z1), M[3]);
-  addQuad(m, P(x0,y0,z0), P(x1,y0,z0), P(x1,y1,z0), P(x0,y1,z0), M[4]);
-  addQuad(m, P(x0,y0,z1), P(x0,y1,z1), P(x1,y1,z1), P(x1,y0,z1), M[5]);
+  addQuad(m, P(x0,y0,z0), P(x0,y0,z1), P(x0,y1,z1), P(x0,y1,z0), M[0]);
+  addQuad(m, P(x1,y0,z0), P(x1,y1,z0), P(x1,y1,z1), P(x1,y0,z1), M[1]);
+  addQuad(m, P(x0,y0,z0), P(x1,y0,z0), P(x1,y0,z1), P(x0,y0,z1), M[2]);
+  addQuad(m, P(x0,y1,z0), P(x0,y1,z1), P(x1,y1,z1), P(x1,y1,z0), M[3]);
+  addQuad(m, P(x0,y0,z0), P(x0,y1,z0), P(x1,y1,z0), P(x1,y0,z0), M[4]);
+  addQuad(m, P(x0,y0,z1), P(x1,y0,z1), P(x1,y1,z1), P(x0,y1,z1), M[5]);
 }
 
 /* Cylinder along +x, capped. Low segment counts on purpose: these are hard
@@ -1563,7 +1673,7 @@ function section(pos, right, up, hy, hz, chamfer) {
   const pts = [];
   for (let i = 0; i < SECT; i++) {
     const a = (i / SECT) * Math.PI * 2 + Math.PI / SECT;
-    let cy = Math.cos(a), cz = Math.sin(a);
+    let cy = -Math.cos(a), cz = Math.sin(a);     // this way round faces outward
     // square the circle off, then knock the corners back
     const k = 1 / Math.max(Math.abs(cy), Math.abs(cz));
     cy *= k * (1 - chamfer) + chamfer * 0.72;
@@ -2278,6 +2388,94 @@ function greebleBox(m, rand, cx, cy, cz, sx, sy, sz, o = {}) {
   }
 }
 
+/* ── big shapes ─────────────────────────────────────────────────────────────
+
+   The extruder above makes one kind of hull. These make the rest: turned
+   bodies, tanks, struts and plates, each a primary shape you can name from its
+   outline. Detail goes on afterwards, in clusters, and never everywhere. */
+
+/* A body turned about x through [x, half-width, half-height] stations. `sq`
+   squares the section off, from 0 (an ellipse) toward 1 (a rounded box). `arc`
+   keeps only that run of the section, open-ended, for panes and patches. */
+function loft(m, st, o = {}) {
+  const n = o.n ?? 20, y0 = o.y ?? 0, z0 = o.z ?? 0, mat = o.mat ?? HULL, e = 1 - 0.62 * (o.sq ?? 0);
+  const P = ([x, hy, hz], i) => {
+    const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    return [x, y0 + Math.sign(c) * Math.abs(c) ** e * hy, z0 + Math.sign(s) * Math.abs(s) ** e * hz];
+  };
+  if (o.arc) {
+    const [i, j] = o.arc;
+    addQuad(m, P(st[0], i), P(st[0], j), P(st[1], j), P(st[1], i), mat);
+    return;
+  }
+  for (let k = 0; k < st.length - 1; k++) for (let i = 0; i < n; i++)
+    addQuad(m, P(st[k], i), P(st[k], i + 1), P(st[k + 1], i + 1), P(st[k + 1], i), mat);
+  for (const [s, flip] of [[st[0], true], [st[st.length - 1], false]])
+    for (let i = 0; i < n; i++) {
+      const j = m.verts.length;
+      m.verts.push([s[0], y0, z0], P(s, flip ? i + 1 : i), P(s, flip ? i : i + 1));
+      m.tris.push([j, j + 1, j + 2, mat]);
+    }
+}
+
+function ball(m, x, y, z, r, mat, n = 16) {
+  const st = [];
+  for (let i = 0; i <= n / 2; i++) {
+    const a = Math.PI * i / (n / 2), q = Math.max(1e-4, Math.sin(a) * r);
+    st.push([x - Math.cos(a) * r, q, q]);
+  }
+  loft(m, st, { n, y, z, mat });
+}
+
+/* A band around an x-aligned tank: outer and side faces. */
+function hoop(m, x, y, z, r, w, mat) {
+  loft(m, [[x - w, r, r], [x - w * 0.8, r + w * 0.5, r + w * 0.5], [x + w * 0.8, r + w * 0.5, r + w * 0.5], [x + w, r, r]],
+       { n: 20, y, z, mat });
+}
+
+/* A round bar between two points. */
+function strut(m, a, b, r, mat) {
+  const d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], f = vnorm(d);
+  const u = vnorm(vcross(Math.abs(f[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], f)), v = vcross(f, u);
+  tube(m, [(a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2], vmul(d, 0.5), vmul(u, r), vmul(v, r), 10, mat);
+}
+
+/* A flat plate with four corners and a thickness: wings, pylons, fins. */
+function plate(m, q, t, mat) {
+  let n = vnorm(vcross([q[1][0]-q[0][0], q[1][1]-q[0][1], q[1][2]-q[0][2]],
+                       [q[2][0]-q[0][0], q[2][1]-q[0][1], q[2][2]-q[0][2]]));
+  const U = q.map(p => vadd(p, vmul(n, t))), D = q.map(p => vadd(p, vmul(n, -t)));
+  addQuad(m, U[0], U[1], U[2], U[3], mat);
+  addQuad(m, D[3], D[2], D[1], D[0], mat);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; addQuad(m, D[i], D[j], U[j], U[i], mat); }
+}
+
+/* A small panel lying on a lofted body, at angle `a` round it (0 is the near
+   side, positive goes up). Windows, patches, hatches. */
+function facet(m, x, a, hy, hz, hx, hw, t, mat) {
+  const c = -Math.cos(a), s = Math.sin(a), n = vnorm([0, c / hy, s / hz]);
+  slab(m, [x, c * hy, s * hz], [hx, 0, 0], vmul(vcross(n, [1, 0, 0]), hw), vmul(n, t), mat);
+}
+
+/* A dish of radius `r` at C facing `dir`, ribbed, with its feed on a tripod. */
+function reflector(m, C, dir, r, rand) {
+  const f = vnorm(dir), u = vnorm(vcross([1, 0, 0], f)), v = vcross(f, u), N = 32, K = 6;
+  const P = (i, k, back) => {
+    const a = i / N * Math.PI * 2, q = r * k / K, h = 0.42 * q * q / r - (back ? 0.010 : 0);
+    return [0, 1, 2].map(j => C[j] + (u[j] * Math.cos(a) + v[j] * Math.sin(a)) * q + f[j] * h);
+  };
+  for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) {
+    addQuad(m, P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k), DISH);
+    addQuad(m, P(i, k, 1), P(i + 1, k, 1), P(i + 1, k + 1, 1), P(i, k + 1, 1), PANEL);
+  }
+  for (let i = 0; i < N; i++) strut(m, P(i, K), P(i + 1, K), 0.006, FITTING);
+  for (let i = 0; i < 8; i++) strut(m, P(i * 4, 1, 1), P(i * 4, K, 1), 0.006, STRUT);
+  const F = vadd(C, vmul(f, r * 0.62));
+  for (let i = 0; i < 3; i++) strut(m, P(i * 10 + 3, K - 1), F, 0.005, STRUT);
+  strut(m, F, vadd(F, vmul(f, 0.05)), 0.026, FITTING);
+  strut(m, C, vadd(C, vmul(f, -0.10)), 0.045, STRUT);
+}
+
 /* ── the families ───────────────────────────────────────────────────────── */
 
 /* Each returns a mesh in roughly a ±1 box; bake.js normalises the framing. */
@@ -2888,91 +3086,394 @@ const FAMILIES = {
      Everything above is a structure and sits still. These three are the only
      hulls baked at multiple headings. */
 
-  /* A blunt working hull: wide aft, narrowing forward, with a lot bolted on. */
+  /* A tug. Short and heavy: a round pressure cab, a cluster of propellant tanks
+     in a cage, engines on outriggers, and two arms out in front. It is all
+     working parts, so the tanks are the silhouette. */
   tender(rand) {
     const m = mesh();
-    const rings = spine(m, rand, {
-      from: [-0.48, 0, 0], hy: 0.20, hz: 0.17, len: 0.17, segs: 6,
-      taper: 0.88, bend: 0.14, flare: 0.30,
+    loft(m, [[0.20, 0.17, 0.16], [0.24, 0.215, 0.20], [0.42, 0.215, 0.20], [0.50, 0.17, 0.155],
+             [0.54, 0.11, 0.10]], { n: 24, sq: 0.35 });
+    // a dark band round the nose with the windows in it, wrapping the near side
+    loft(m, [[0.428, 0.216, 0.201], [0.434, 0.219, 0.204], [0.488, 0.183, 0.168], [0.492, 0.176, 0.162]],
+         { n: 24, sq: 0.35, mat: PANEL });
+    for (const [i, k] of [[11, 1], [12, 1], [13, 1], [14, 1], [15, 1], [21, 1], [22, 1], [23, 1], [24, 1], [16.4, 0.6], [20.0, 0.6]])
+      loft(m, [[0.441, 0.2175, 0.2025], [0.479, 0.192, 0.177]], { n: 24, sq: 0.35, mat: WINDOW, arc: [i + 0.1, i + 0.1 + 0.8 * k] });
+    berth(m, [0.53, 0, 0], [1, 0, 0], 0.070, 0.045, rand);
+
+    lattice(m, -0.42, 0.20, 0.10, 0.10, 4, 0.013);
+    greebleBox(m, rand, -0.44, 0, 0, 0.075, 0.17, 0.15, { panels: 9, relief: 0.35, depth: 1, budget: 90 });
+    const r = 0.135;
+    [[-0.22, 1], [0.06, 1], [-0.22, -1], [0.06, -1]].forEach(([x, s], i) => {
+      ball(m, x, s * 0.185, 0.02, r, i === 1 ? ACCENT : FOIL);
+      for (const t of [-1, 1])                               // straps over each tank
+        hoop(m, x + t * 0.045, s * 0.185, 0.02, Math.sqrt(r * r - 0.002) + 0.004, 0.010, STRUT);
     });
-    growth(m, rand, rings[1], [0, 1, 0.2], 3, 0.07);
-    growth(m, rand, rings[2], [0, -1, 0.1], 3, 0.065);
-    growth(m, rand, rings[4], [0, 0.3, 1], 2, 0.055);
-    // engines aft, which is the one detail that says which way it goes
+    ball(m, -0.10, 0, 0.20, 0.105, HULL);
+    hoop(m, -0.10, 0, 0.20, 0.108, 0.014, PANEL);
+
     for (const s of [1, -1]) {
-      /* Twin bells, offset across the plane so the aft end has structure
-         rather than one lump on the axis. */
-      nozzle(m, -0.50, s * 0.105, -0.01, 0.050, 0.078, 0.11);
-      // a short, fat chemical plume — a working tug, not a racer
-      plume(m, -0.62, s * 0.105, -0.01, 0.044, 0.12, 10);
-      box(m, -0.52, s * 0.13, -0.02, 0.06, 0.05, 0.05, FITTING);
+      strut(m, [-0.44, s * 0.14, 0], [-0.46, s * 0.33, -0.06], 0.026, STRUT);
+      strut(m, [-0.30, s * 0.10, -0.08], [-0.44, s * 0.33, -0.07], 0.013, STRUT);
+      loft(m, [[-0.60, 0.050, 0.050], [-0.57, 0.075, 0.075], [-0.38, 0.075, 0.075], [-0.33, 0.040, 0.040]],
+           { n: 16, y: s * 0.36, z: -0.07 });
+      loft(m, [[-0.50, 0.078, 0.078], [-0.46, 0.078, 0.078]], { n: 16, y: s * 0.36, z: -0.07, mat: ACCENT });
+      nozzle(m, -0.60, s * 0.36, -0.07, 0.042, 0.080, 0.10);
+      plume(m, -0.70, s * 0.36, -0.07, 0.058, 0.24, 14);
+      // the arms: folded at the elbow, a grapple on the end
+      const e = [0.52, s * 0.34, -0.12], w = [0.76, s * 0.20, -0.10];
+      strut(m, [0.30, s * 0.20, -0.10], e, 0.020, FITTING);
+      ball(m, ...e, 0.032, PANEL);
+      strut(m, e, w, 0.016, FITTING);
+      for (const d of [-1, 1]) strut(m, w, [0.83, s * 0.20 + d * 0.035, -0.10], 0.009, ACCENT);
     }
-    greebleSpine(m, rand, rings, { panels: 9, relief: 0.16, coverage: 0.95, budget: 480 });
-    spineWindows(m, rings, WATCH, rand, { n: 2, size: 0.05, from: 3 });
+    strut(m, [0.32, -0.05, 0.19], [0.30, -0.05, 0.38], 0.006, STRUT);
+    box(m, 0.30, -0.05, 0.39, 0.030, 0.012, 0.008, FITTING);
     return m;
   },
 
-  /* Slender and quick: a long taper with almost nothing on it. */
+  /* Fast. One long needle, swept pylons and two slim drives set well aft: a
+     dart from any heading, and the least greebled thing in the fleet. */
   courier(rand) {
     const m = mesh();
-    const rings = spine(m, rand, {
-      from: [-0.58, 0, 0], hy: 0.115, hz: 0.10, len: 0.19, segs: 7,
-      taper: 0.90, bend: 0.09, flare: 0.12, chamfer: 0.65,
-    });
-    growth(m, rand, rings[2], [0, 1, 0.15], 3, 0.042);
-    growth(m, rand, rings[2], [0, -1, 0.15], 3, 0.042);
-    /* The exhaust IS the courier's hero feature — the family means "moving",
-       and a big bell with a hot throat is the only thing in the fleet that
-       says which way something is going and that it is under power. */
-    /* ION. An electrostatic drive is a cold, efficient, low-thrust thing —
-       so the courier gets a blue throat and a long thin plume, against the
-       tender's short fat amber one. Two ships, two propulsion technologies,
-       readable from the colour of the light alone. */
-    nozzle(m, -0.56, 0, 0, 0.062, 0.092, 0.11, undefined, ION);
-    plume(m, -0.68, 0, 0, 0.046, 0.26, 12);
-    // two verniers flanking it, so the aft end is an engine cluster
+    loft(m, [[-0.52, 0.060, 0.055], [-0.46, 0.092, 0.080], [-0.20, 0.110, 0.092], [0.10, 0.092, 0.075],
+             [0.42, 0.058, 0.048], [0.72, 0.026, 0.022], [0.86, 0.006, 0.006]], { n: 24, sq: 0.25 });
+    // livery: a collar and a dorsal stripe, painted hard against the hull
+    loft(m, [[0.12, 0.0935, 0.0765], [0.17, 0.0885, 0.072]], { n: 24, sq: 0.25, mat: ACCENT });
+    // the canopy, and a run of ports behind it
+    loft(m, [[0.22, 0.010, 0.010], [0.28, 0.034, 0.034], [0.38, 0.030, 0.030], [0.48, 0.006, 0.006]],
+         { n: 14, z: 0.040, mat: SOLAR });
+    for (let i = 0; i < 6; i++) facet(m, -0.30 + i * 0.062, -0.42, 0.108 - i * 0.002, 0.090 - i * 0.002, 0.016, 0.018, 0.004, WINDOW);
+    greebleBox(m, rand, -0.24, 0, 0.088, 0.17, 0.034, 0.022, { panels: 8, relief: 0.7, depth: 1, budget: 60 });
+    greebleBox(m, rand, -0.20, 0, -0.088, 0.20, 0.040, 0.020, { panels: 8, relief: 0.7, depth: 1, budget: 60 });
+
     for (const s of [1, -1]) {
-      nozzle(m, -0.50, s * 0.090, -0.015, 0.024, 0.036, 0.06, undefined, ION);
-      plume(m, -0.57, s * 0.090, -0.015, 0.019, 0.10, 8);
+      // the pylon, swept back and raked down, then the drive on the end of it
+      plate(m, [[-0.10, s * 0.09, 0], [-0.36, s * 0.09, 0], [-0.58, s * 0.31, -0.035], [-0.42, s * 0.31, -0.035]],
+            0.012, HULL);
+      plate(m, [[-0.10, s * 0.095, 0.001], [-0.135, s * 0.095, 0.001], [-0.441, s * 0.312, -0.034], [-0.42, s * 0.312, -0.034]],
+            0.0145, ACCENT);
+      loft(m, [[-0.74, 0.034, 0.034], [-0.70, 0.050, 0.050], [-0.36, 0.050, 0.050], [-0.22, 0.026, 0.026], [-0.17, 0.004, 0.004]],
+           { n: 18, y: s * 0.335, z: -0.038 });
+      for (const x of [-0.64, -0.58, -0.52])
+        loft(m, [[x, 0.053, 0.053], [x + 0.022, 0.053, 0.053]], { n: 18, y: s * 0.335, z: -0.038, mat: PANEL });
+      nozzle(m, -0.735, s * 0.335, -0.038, 0.030, 0.044, 0.05, undefined, ION);
+      plume(m, -0.78, s * 0.335, -0.038, 0.036, 0.40, 14);
+      // small tail fins
+      plate(m, [[-0.60, s * 0.335, 0.01], [-0.72, s * 0.335, 0.01], [-0.77, s * 0.355, 0.13], [-0.71, s * 0.355, 0.13]], 0.005, PANEL);
     }
-    /* Lower coverage than the working hulls: a courier is fast, and a fast
-       thing is smooth where a tender is bristling. */
-    greebleSpine(m, rand, rings, { panels: 7, relief: 0.14, coverage: 0.9, budget: 320 });
-    spineWindows(m, rings, WATCH, rand, { n: 1, size: 0.06, from: 4, to: 6 });
+    nozzle(m, -0.51, 0, 0, 0.040, 0.066, 0.08, undefined, ION);
+    plume(m, -0.59, 0, 0, 0.050, 0.30, 14);
     return m;
   },
 
-  /* Holed, canted, still in orbit. Decommissioning, drawn: the spine bends
-     hard and one growth is missing where the other side has two. */
+  /* A long hauler, and the hold is the ship: a small crewed head, an open spine
+     racked with containers, and a slab of engines pushing from the far end. */
+  freighter(rand) {
+    const m = mesh();
+    loft(m, [[0.66, 0.085, 0.080], [0.69, 0.115, 0.105], [0.82, 0.115, 0.105], [0.90, 0.070, 0.062]], { n: 20, sq: 0.6 });
+    greebleBox(m, rand, 0.745, 0, 0.125, 0.045, 0.062, 0.030, { panels: 6, relief: 0.4, depth: 1, budget: 40 });
+    for (const y of [-0.036, 0, 0.036]) box(m, 0.791, y, 0.130, 0.003, 0.014, 0.011, WINDOW);
+    for (let i = 0; i < 4; i++) facet(m, 0.71 + i * 0.030, -0.35, 0.115, 0.105, 0.009, 0.014, 0.004, WINDOW);
+    strut(m, [0.74, 0, 0.15], [0.73, 0, 0.30], 0.005, STRUT);
+
+    lattice(m, -0.52, 0.66, 0.045, 0.045, 11, 0.009);
+    /* Containers, two abreast above and below the spine. Colour runs in lots.
+       They are big and nearly touch, so the ship has one solid mass from any
+       distance: small ones with gaps between them read as a comb. */
+    const bays = 7, pitch = 0.160;
+    for (const [sy, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      let lot = HULL;
+      for (let i = 0; i < bays; i++) {
+        if (rand() < 0.45) lot = [HULL, ACCENT, ACCENT, PANEL, RADPANEL][rand() * 5 | 0];
+        const x = -0.43 + i * pitch, y = sy * 0.106, z = sz * 0.090, h = 0.070;
+        box(m, x, y, z, 0.076, 0.080, h, lot);
+        for (const e of [-1, 1]) box(m, x + e * 0.070, y, z, 0.008, 0.083, h + 0.003, STRUT);
+        for (let r = -2; r <= 2; r++)                         // corrugation
+          box(m, x + r * 0.022, y, z, 0.0048, 0.0825, h + 0.0025, lot);
+      }
+    }
+
+    greebleBox(m, rand, -0.61, 0, 0, 0.085, 0.185, 0.155, { panels: 14, relief: 0.32, depth: 2, budget: 200 });
+    box(m, -0.525, 0, 0, 0.012, 0.192, 0.162, ACCENT);
+    for (const s of [1, -1]) {
+      for (const t of [1, -1]) {
+        nozzle(m, -0.69, s * 0.088, t * 0.066, 0.042, 0.062, 0.085);
+        plume(m, -0.775, s * 0.088, t * 0.066, 0.050, 0.26, 14);
+      }
+      // radiators, stood up out of the plane so they are seen
+      array(m, rand, { n: 1, x: -0.61, y: s * 0.12, z: s > 0 ? 0.13 : -0.37, w: 0.085, h: 0.24, thick: 0.006,
+                       step: 0, mat: RADPANEL, tubes: 5 });
+    }
+    return m;
+  },
+
+  /* A robot: a foil-wrapped bus under one big dish, a hot power source held away
+     on a boom, and a magnetometer further out than anything else. Nobody lives
+     on it, so it has no windows. */
+  probe(rand) {
+    const m = mesh();
+    loft(m, [[-0.10, 0.15, 0.13], [-0.09, 0.165, 0.145], [0.09, 0.165, 0.145], [0.10, 0.15, 0.13]],
+         { n: 8, sq: 0, mat: FOIL });
+    greebleBox(m, rand, 0.0, 0, -0.15, 0.10, 0.10, 0.035, { panels: 9, relief: 0.6, depth: 1, budget: 70 });
+    reflector(m, [0, 0, 0.17], [0.20, -0.42, 0.88], 0.36, rand);
+    // instruments forward on a short scan platform
+    strut(m, [0.10, 0, 0], [0.34, 0, -0.02], 0.016, STRUT);
+    greebleBox(m, rand, 0.40, 0, -0.02, 0.060, 0.070, 0.050, { panels: 6, relief: 0.4, depth: 1, budget: 40 });
+    for (const y of [-0.034, 0.030]) {
+      loft(m, [[0.45, 0.026, 0.026], [0.54, 0.026, 0.026]], { n: 14, y, z: -0.02, mat: PANEL });
+      loft(m, [[0.541, 0.021, 0.021], [0.543, 0.001, 0.001]], { n: 14, y, z: -0.02, mat: SOLAR });
+    }
+    // the power source, on a boom to one side; the magnetometer, to the other
+    strut(m, [-0.04, 0.14, -0.02], [-0.16, 0.56, -0.06], 0.012, STRUT);
+    for (let i = 0; i < 3; i++) {
+      const c = [-0.17 - i * 0.032, 0.60 + i * 0.110, -0.064 - i * 0.01];
+      strut(m, c, [c[0] - 0.026, c[1] + 0.092, c[2] - 0.008], 0.036, PANEL);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2;
+        strut(m, [c[0] + Math.cos(a) * 0.042, c[1], c[2] + Math.sin(a) * 0.042],
+                 [c[0] - 0.026 + Math.cos(a) * 0.042, c[1] + 0.092, c[2] - 0.008 + Math.sin(a) * 0.042], 0.006, RADTUBE);
+      }
+    }
+    for (const [dy, dz] of [[0.018, 0], [-0.018, 0], [0, 0.026]])
+      strut(m, [-0.05, -0.14 + dy, dz], [-0.30, -0.98 + dy * 0.3, 0.03 + dz * 0.3], 0.005, FITTING);
+    ball(m, -0.30, -0.99, 0.034, 0.024, FOIL);
+    nozzle(m, -0.10, 0, 0, 0.034, 0.060, 0.08, undefined, ION);
+    plume(m, -0.18, 0, 0, 0.044, 0.34, 14);
+    return m;
+  },
+
+  /* A dead freighter. Same head and spine, but the back is broken and the two
+     halves have drifted out of line, one engine is gone, the ribs show through
+     where the plating went, and what came off is still beside it. */
   derelict(rand) {
     const m = mesh();
-    const rings = spine(m, rand, {
-      from: [-0.42, 0, 0], hy: 0.16, hz: 0.15, len: 0.16, segs: 6,
-      taper: 0.86, bend: 0.42, flare: 0.35,
-    });
-    growth(m, rand, rings[1], [0, 1, 0.4], 2, 0.06);
-    growth(m, rand, rings[3], [0.2, 0.9, -0.4], 3, 0.05);
-    greebleSpine(m, rand, rings, { panels: 8, relief: 0.16, coverage: 0.95, budget: 420 });
-    /* Almost every port dark. The family means decommissioning, and the way you
-       read a dead ship is by the two lights still on in a hull that should be
-       full of them — not by the hull being empty. */
-    spineWindows(m, rings, WATCH, rand, { n: 1, size: 0.05, from: 1, skip: 0.7 });
+    const start = m.verts.length;
+    loft(m, [[0.40, 0.13, 0.12], [0.44, 0.165, 0.150], [0.62, 0.150, 0.135], [0.74, 0.085, 0.075]],
+         { n: 20, sq: 0.55, mat: PANEL });
+    for (let i = 0; i < 5; i++)
+      facet(m, 0.47 + i * 0.040, -0.35, 0.162 - i * 0.004, 0.147 - i * 0.004, 0.011, 0.018, 0.004, i === 3 ? WINDOW : SOLAR);
+    lattice(m, 0.04, 0.40, 0.055, 0.055, 4, 0.010);
+    // bare ribs, some still holding a plate
+    for (let i = 0; i < 6; i++) {
+      const x = 0.07 + i * 0.058;
+      hoop(m, x, 0, 0, 0.150, 0.010, STRUT);
+      for (let k = 0; k < 9; k++) if (rand() < 0.42) facet(m, x + 0.029, k / 9 * Math.PI * 2, 0.150, 0.150, 0.028, 0.046, 0.004, rand() < 0.3 ? ACCENT : PANEL);
+    }
+    // the front half swings away from the break
+    const c = Math.cos(0.30), q = Math.sin(0.30);
+    for (let i = start; i < m.verts.length; i++) {
+      const v = m.verts[i], x = v[0] - 0.02;
+      m.verts[i] = [0.05 + x * c - v[1] * q, x * q + v[1] * c - 0.02, v[2] + x * 0.22];
+    }
+    lattice(m, -0.44, -0.03, 0.055, 0.055, 4, 0.010);
+    for (const [x, y, z] of [[-0.34, 0.12, 0.10], [-0.20, -0.12, 0.10], [-0.34, -0.12, -0.10]])
+      greebleBox(m, rand, x, y, z, 0.060, 0.060, 0.045, { panels: 6, relief: 0.3, depth: 1, budget: 40, mat: ACCENT });
+    greebleBox(m, rand, -0.55, 0, 0, 0.11, 0.165, 0.135, { panels: 14, relief: 0.45, depth: 2, budget: 200, mat: PANEL });
+    nozzle(m, -0.66, 0.085, 0, 0.055, 0.085, 0.11, undefined, PANEL);
+    hoop(m, -0.665, -0.085, 0, 0.055, 0.012, ACCENT);          // where the other one was
+    for (let i = 0; i < 4; i++)                                 // torn lines at the break
+      strut(m, [-0.03, (rand() - 0.5) * 0.10, (rand() - 0.5) * 0.10],
+               [0.02 + rand() * 0.05, (rand() - 0.5) * 0.22, (rand() - 0.5) * 0.22], 0.005, FITTING);
+    for (const [x, y, z, a] of [[0.12, -0.34, 0.16, 0.7], [-0.12, -0.28, -0.20, 2.1], [0.02, 0.34, 0.10, 1.2], [-0.70, -0.20, 0.10, 0.4]]) {
+      const u = [Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0.012], n = vnorm([0.2, -0.3, 0.9]);
+      const v = vmul(vnorm(vcross(n, u)), 0.032);
+      slab(m, [x, y, z], u, v, vmul(vnorm(vcross(u, v)), 0.004), rand() < 0.5 ? PANEL : ACCENT);
+    }
     return m;
   },
 };
 
 /* Craft point where they are going and therefore need heading frames; a
-   structure does not rotate, so it bakes once. */
-const CRAFT = new Set(["tender", "courier", "derelict"]);
+   structure does not, so it bakes once. */
+const CRAFT = new Set(["tender", "courier", "freighter", "probe", "derelict"]);
+
+/* ── from a family to what the chart draws ──────────────────────────────────
+
+   One function for the baker and the live pass, so a hull cannot change shape,
+   size or plating as it crosses from sprite to mesh. It returns a flat triangle
+   list, nine floats a corner: position, normal, material, tone, occlusion.
+
+   The chart looks at the plane from +y (down the screen is nearer), while these
+   hulls are designed against the forge, which looks from -y. So y is mirrored
+   here, once. Without it every window and cupola faces away from the viewer. */
+const STRIDE = 9;
+
+/* Per-plate tone, hashed off the plate's own position. A real hull is hundreds
+   of plates that do not match. Narrow on purpose: wider reads as damage. */
+function plateTone(v) {
+  let h = Math.imul(Math.round(v[0] * 5000) ^ 0x9e37, 0x85eb);
+  h = Math.imul(h ^ Math.round(v[1] * 5000), 0xc2b2);
+  h = Math.imul(h ^ Math.round(v[2] * 5000), 0x27d4);
+  h = (h ^ (h >>> 15)) >>> 0;
+  return 0.88 + (h / 4294967296) * 0.24;
+}
+
+function chartMesh(family, variant) {
+  const m = FAMILIES[family](rng(family.length * 977 + variant * 7919 + 13));
+  const V = m.verts.map(p => [p[0], -p[1], p[2]]);
+
+  /* Fit the unit box in the chart's projection. A craft turns, so it is fitted
+     by its radius about the axis it turns on: every heading is the same size. */
+  const T = 0.40, C = Math.sqrt(1 - T * T);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of V) {
+    const sy = p[1] * T - p[2] * C;
+    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+    if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+  }
+  const cx = (x0 + x1) / 2, cz = -(y0 + y1) / 2 / C;
+  let half = Math.max(x1 - x0, y1 - y0) / 2;
+  if (CRAFT.has(family))
+    for (const p of V) half = Math.max(half, Math.hypot(p[0] - cx, p[1]));
+  const k = 1 / (half * 1.06);
+  for (const p of V) { p[0] = (p[0] - cx) * k; p[1] *= k; p[2] = (p[2] - cz) * k; }
+
+  // a loft that closes to a point leaves triangles with no area, and so no normal
+  m.tris = m.tris.filter(([a, b, c]) => Math.hypot(...vcross(
+    V[b].map((x, i) => x - V[a][i]), V[c].map((x, i) => x - V[a][i]))) > 1e-10);
+  const n = m.tris.length;
+  const P = new Float32Array(n * 9), F = new Float32Array(n * 3);
+  m.tris.forEach((tri, i) => {
+    const c = [V[tri[0]], V[tri[2]], V[tri[1]]];            // mirrored, so rewound
+    for (let j = 0; j < 9; j++) P[i * 9 + j] = c[j / 3 | 0][j % 3];
+    const [a, b, d] = c;
+    const N = vcross([b[0]-a[0], b[1]-a[1], b[2]-a[2]], [d[0]-a[0], d[1]-a[1], d[2]-a[2]]);
+    const L = Math.hypot(...N) || 1;
+    F.set([N[0] / L, N[1] / L, N[2] / L], i * 3);
+  });
+
+  /* Corners that share a point also share a normal when their faces meet at
+     less than 33 degrees. That rounds off dishes, tubes and tanks and leaves
+     every plate, pod and greeble hard-edged. `next` chains the corners at a point. */
+  const next = new Int32Array(n * 3).fill(-1), head = new Int32Array(n * 3);
+  const mask = (1 << Math.ceil(Math.log2(n * 6))) - 1, slot = new Int32Array(mask + 1).fill(-1);
+  const same = (a, b) => Math.abs(P[a] - P[b]) < 2e-4 && Math.abs(P[a+1] - P[b+1]) < 2e-4 &&
+                         Math.abs(P[a+2] - P[b+2]) < 2e-4;
+  for (let c = 0; c < n * 3; c++) {
+    const o = c * 3;
+    let h = Math.imul(Math.round(P[o] * 2048), 73856093) ^ Math.imul(Math.round(P[o+1] * 2048), 19349663) ^
+            Math.imul(Math.round(P[o+2] * 2048), 83492791);
+    h = (h ^ (h >>> 15)) & mask;
+    while (slot[h] >= 0 && !same(slot[h] * 3, o)) h = (h + 1) & mask;
+    if (slot[h] < 0) head[c] = slot[h] = c;
+    else { const f = slot[h]; head[c] = f; next[c] = next[f]; next[f] = c; }
+  }
+
+  /* Occlusion, by marching a coarse grid of what is solid. Bays, undersides and
+     the gaps between modules darken; the shadow map does the fine work. */
+  const G3 = 56, R = 1.35, solid = new Uint8Array(G3 * G3 * G3), scale = G3 / R / 2, mid = G3 / 2;
+  const at3 = (x, y, z) => {                                  // -1 outside
+    const i = Math.floor(x * scale + mid), j = Math.floor(y * scale + mid), l = Math.floor(z * scale + mid);
+    return i < 0 || j < 0 || l < 0 || i >= G3 || j >= G3 || l >= G3 ? -1 : (i * G3 + j) * G3 + l;
+  };
+  for (let i = 0; i < n; i++) {
+    if (m.tris[i][3] === PLUME) continue;
+    const o = i * 9, ux = P[o+3]-P[o], uy = P[o+4]-P[o+1], uz = P[o+5]-P[o+2],
+          wx = P[o+6]-P[o], wy = P[o+7]-P[o+1], wz = P[o+8]-P[o+2];
+    const s = Math.min(64, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(wx, wy, wz)) * scale) + 1);
+    for (let a = 0; a <= s; a++) for (let b = 0; b <= s - a; b++) {
+      const q = at3(P[o] + (ux*a + wx*b) / s, P[o+1] + (uy*a + wy*b) / s, P[o+2] + (uz*a + wz*b) / s);
+      if (q >= 0) solid[q] = 1;
+    }
+  }
+  const DIRS = new Float32Array(26 * 3);                      // a Fibonacci sphere
+  for (let i = 0; i < 26; i++) {
+    const z = 1 - (2 * i + 1) / 26, r = Math.sqrt(1 - z * z), a = i * 2.399963;
+    DIRS.set([Math.cos(a) * r, Math.sin(a) * r, z], i * 3);
+  }
+  const occlusion = (px, py, pz, nx, ny, nz) => {
+    let open = 0, all = 0;
+    for (let k = 0; k < 78; k += 3) {
+      const dx = DIRS[k] / scale, dy = DIRS[k+1] / scale, dz = DIRS[k+2] / scale;
+      const c = DIRS[k] * nx + DIRS[k+1] * ny + DIRS[k+2] * nz;
+      if (c < 0.15) continue;
+      all += c;
+      let hit = 0;
+      for (let s = 1; s <= 7 && !hit; s++) {
+        const q = at3(px + nx * 1.6 / scale + dx * s, py + ny * 1.6 / scale + dy * s, pz + nz * 1.6 / scale + dz * s);
+        if (q < 0) break;
+        if (solid[q]) hit = 1 - (s - 1) / 7;
+      }
+      open += c * (1 - hit);
+    }
+    return all ? open / all : 1;
+  };
+
+  const data = new Float32Array(n * 3 * STRIDE);
+  let o = 0;
+  for (let i = 0; i < n; i++) {
+    const tri = m.tris[i], fx = F[i*3], fy = F[i*3+1], fz = F[i*3+2];
+    const tone = plateTone(V[tri[0]]);
+    for (let j = 0; j < 3; j++) {
+      const p = i * 9 + j * 3;
+      let nx = 0, ny = 0, nz = 0;
+      for (let c = head[i * 3 + j]; c >= 0; c = next[c]) {
+        const t = (c / 3 | 0) * 3;
+        if (F[t] * fx + F[t+1] * fy + F[t+2] * fz > 0.838) { nx += F[t]; ny += F[t+1]; nz += F[t+2]; }
+      }
+      const L = Math.hypot(nx, ny, nz) || 1;
+      nx /= L; ny /= L; nz /= L;
+      data[o] = P[p]; data[o+1] = P[p+1]; data[o+2] = P[p+2];
+      data[o+3] = nx; data[o+4] = ny; data[o+5] = nz; data[o+6] = tri[3];
+      data[o+7] = tri.fade ? tri.fade[(3 - j) % 3] : tone;
+      data[o+8] = tri.fade ? 1 : occlusion(P[p], P[p+1], P[p+2], nx, ny, nz);
+      o += STRIDE;
+    }
+  }
+  return { data, count: n * 3 };
+}
+
+/* Hulls with a full model, and in how many variants. Built by dev/shipyard.js from
+   the same designs, into src/ships/FAMILY-VARIANT.bin. The design itself is what the
+   chart draws when the files cannot be fetched. */
+const MODELS = { tender: 4, probe: 4, courier: 4, freighter: 4, derelict: 4, relay: 8, stack: 8, sensor: 8, hab: 8,
+                 wing: 8, radiator: 8, ring: 8, truss: 8 };
+const variants = family => MODELS[family] || (CRAFT.has(family) ? 1 : 4);
+
+/* A model file, once gunzipped: how many vertices and how many corners, then the
+   vertices a column at a time, each a 16-bit step from the one before, all the low
+   bytes and then all the high; then the corners, 24 bits a byte at a time, each how
+   far back from the newest vertex so far. Laid out so it compresses to a sixth.
+   The columns are those above, but a material above 63 has occlusion packed in with
+   it, and its last two columns are texture coordinates. */
+function packModel(verts, index) {
+  const n = verts.length, out = new Uint8Array(8 + n * STRIDE * 2 + index.length * 3), at = 8 + n * STRIDE * 2;
+  new Uint32Array(out.buffer, 0, 2).set([n, index.length]);
+  for (let c = 0, o = 8; c < STRIDE; c++) for (let i = 0, was = 0; i < n; i++, o++) {
+    const step = verts[i][c] - was;
+    was = verts[i][c]; out[o] = step; out[o + n * STRIDE] = step >> 8;
+  }
+  let newest = 0;
+  index.forEach((v, i) => {
+    const back = newest - v;
+    if (!back) newest++;
+    for (let b = 0; b < 3; b++) out[at + b * index.length + i] = back >> 8 * b;
+  });
+  return out;
+}
+
+function modelMesh(bytes) {
+  const [n, count] = new Uint32Array(bytes.buffer, bytes.byteOffset, 2);
+  const verts = new Int16Array(n * STRIDE), data = new Float32Array(count * STRIDE), at = 8 + n * STRIDE * 2;
+  for (let c = 0, o = 8; c < STRIDE; c++) for (let i = 0, v = 0; i < n; i++, o++)
+    verts[i * STRIDE + c] = v += bytes[o] | bytes[o + n * STRIDE] << 8;
+  for (let i = 0, o = 0, newest = 0; i < count; i++) {
+    const back = bytes[at + i] | bytes[at + count + i] << 8 | bytes[at + 2 * count + i] << 16;
+    const v = (newest - back) * STRIDE;
+    if (!back) newest++;
+    for (let c = 0; c < STRIDE; c++, o++) data[o] = c === 6 ? verts[v + c] : verts[v + c] / 16384;
+  }
+  return { data, count };
+}
 
 /* Node for the bake, the browser for the forge. Same geometry either way — the
    forge exists to LOOK at hulls under a real renderer, and it would be useless
    if it were looking at a different mesh than the one that ships. */
 /* Named, not `API` — see the note in greeble.js. Both ship as classic scripts
    into one global scope. */
-const HULLS_API = { FAMILIES, CRAFT, rng, LIVERY, HULL, PANEL, STRUT, FITTING,
+const HULLS_API = { FAMILIES, CRAFT, MODELS, variants, MATERIALS, STRIDE, chartMesh, packModel, modelMesh, rng, LIVERY, HULL, PANEL, STRUT, FITTING,
                     WINDOW, DISH, SOLAR, RADPANEL, ENGINE, RADTUBE,
-                    ACCENT, ION, PLUME };
+                    ACCENT, ION, PLUME, FOIL, MODEL };
 if (typeof module !== "undefined" && module.exports) module.exports = HULLS_API;
 if (typeof window !== "undefined") window.HULLS = HULLS_API;
 </script>
@@ -2980,7 +3481,187 @@ if (typeof window !== "undefined") window.HULLS = HULLS_API;
 <script>
 /* GENERATED by dev/bake.js — do not edit. Layout of the hull atlas.
    See the header there for what the channels mean. */
-const HULL_ATLAS = {"cell":256,"cols":11,"rows":10,"width":2816,"height":2560,"variants":4,"headings":24,"families":["relay","stack","sensor","hab","wing","radiator","ring","truss","tender","courier","derelict"],"craft":["tender","courier","derelict"],"cells":[{"f":"relay","v":0,"h":0,"c":0,"r":0},{"f":"relay","v":1,"h":0,"c":1,"r":0},{"f":"relay","v":2,"h":0,"c":2,"r":0},{"f":"relay","v":3,"h":0,"c":3,"r":0},{"f":"stack","v":0,"h":0,"c":4,"r":0},{"f":"stack","v":1,"h":0,"c":5,"r":0},{"f":"stack","v":2,"h":0,"c":6,"r":0},{"f":"stack","v":3,"h":0,"c":7,"r":0},{"f":"sensor","v":0,"h":0,"c":8,"r":0},{"f":"sensor","v":1,"h":0,"c":9,"r":0},{"f":"sensor","v":2,"h":0,"c":10,"r":0},{"f":"sensor","v":3,"h":0,"c":0,"r":1},{"f":"hab","v":0,"h":0,"c":1,"r":1},{"f":"hab","v":1,"h":0,"c":2,"r":1},{"f":"hab","v":2,"h":0,"c":3,"r":1},{"f":"hab","v":3,"h":0,"c":4,"r":1},{"f":"wing","v":0,"h":0,"c":5,"r":1},{"f":"wing","v":1,"h":0,"c":6,"r":1},{"f":"wing","v":2,"h":0,"c":7,"r":1},{"f":"wing","v":3,"h":0,"c":8,"r":1},{"f":"radiator","v":0,"h":0,"c":9,"r":1},{"f":"radiator","v":1,"h":0,"c":10,"r":1},{"f":"radiator","v":2,"h":0,"c":0,"r":2},{"f":"radiator","v":3,"h":0,"c":1,"r":2},{"f":"ring","v":0,"h":0,"c":2,"r":2},{"f":"ring","v":1,"h":0,"c":3,"r":2},{"f":"ring","v":2,"h":0,"c":4,"r":2},{"f":"ring","v":3,"h":0,"c":5,"r":2},{"f":"truss","v":0,"h":0,"c":6,"r":2},{"f":"truss","v":1,"h":0,"c":7,"r":2},{"f":"truss","v":2,"h":0,"c":8,"r":2},{"f":"truss","v":3,"h":0,"c":9,"r":2},{"f":"tender","v":0,"h":0,"c":10,"r":2},{"f":"tender","v":0,"h":1,"c":0,"r":3},{"f":"tender","v":0,"h":2,"c":1,"r":3},{"f":"tender","v":0,"h":3,"c":2,"r":3},{"f":"tender","v":0,"h":4,"c":3,"r":3},{"f":"tender","v":0,"h":5,"c":4,"r":3},{"f":"tender","v":0,"h":6,"c":5,"r":3},{"f":"tender","v":0,"h":7,"c":6,"r":3},{"f":"tender","v":0,"h":8,"c":7,"r":3},{"f":"tender","v":0,"h":9,"c":8,"r":3},{"f":"tender","v":0,"h":10,"c":9,"r":3},{"f":"tender","v":0,"h":11,"c":10,"r":3},{"f":"tender","v":0,"h":12,"c":0,"r":4},{"f":"tender","v":0,"h":13,"c":1,"r":4},{"f":"tender","v":0,"h":14,"c":2,"r":4},{"f":"tender","v":0,"h":15,"c":3,"r":4},{"f":"tender","v":0,"h":16,"c":4,"r":4},{"f":"tender","v":0,"h":17,"c":5,"r":4},{"f":"tender","v":0,"h":18,"c":6,"r":4},{"f":"tender","v":0,"h":19,"c":7,"r":4},{"f":"tender","v":0,"h":20,"c":8,"r":4},{"f":"tender","v":0,"h":21,"c":9,"r":4},{"f":"tender","v":0,"h":22,"c":10,"r":4},{"f":"tender","v":0,"h":23,"c":0,"r":5},{"f":"courier","v":0,"h":0,"c":1,"r":5},{"f":"courier","v":0,"h":1,"c":2,"r":5},{"f":"courier","v":0,"h":2,"c":3,"r":5},{"f":"courier","v":0,"h":3,"c":4,"r":5},{"f":"courier","v":0,"h":4,"c":5,"r":5},{"f":"courier","v":0,"h":5,"c":6,"r":5},{"f":"courier","v":0,"h":6,"c":7,"r":5},{"f":"courier","v":0,"h":7,"c":8,"r":5},{"f":"courier","v":0,"h":8,"c":9,"r":5},{"f":"courier","v":0,"h":9,"c":10,"r":5},{"f":"courier","v":0,"h":10,"c":0,"r":6},{"f":"courier","v":0,"h":11,"c":1,"r":6},{"f":"courier","v":0,"h":12,"c":2,"r":6},{"f":"courier","v":0,"h":13,"c":3,"r":6},{"f":"courier","v":0,"h":14,"c":4,"r":6},{"f":"courier","v":0,"h":15,"c":5,"r":6},{"f":"courier","v":0,"h":16,"c":6,"r":6},{"f":"courier","v":0,"h":17,"c":7,"r":6},{"f":"courier","v":0,"h":18,"c":8,"r":6},{"f":"courier","v":0,"h":19,"c":9,"r":6},{"f":"courier","v":0,"h":20,"c":10,"r":6},{"f":"courier","v":0,"h":21,"c":0,"r":7},{"f":"courier","v":0,"h":22,"c":1,"r":7},{"f":"courier","v":0,"h":23,"c":2,"r":7},{"f":"derelict","v":0,"h":0,"c":3,"r":7},{"f":"derelict","v":0,"h":1,"c":4,"r":7},{"f":"derelict","v":0,"h":2,"c":5,"r":7},{"f":"derelict","v":0,"h":3,"c":6,"r":7},{"f":"derelict","v":0,"h":4,"c":7,"r":7},{"f":"derelict","v":0,"h":5,"c":8,"r":7},{"f":"derelict","v":0,"h":6,"c":9,"r":7},{"f":"derelict","v":0,"h":7,"c":10,"r":7},{"f":"derelict","v":0,"h":8,"c":0,"r":8},{"f":"derelict","v":0,"h":9,"c":1,"r":8},{"f":"derelict","v":0,"h":10,"c":2,"r":8},{"f":"derelict","v":0,"h":11,"c":3,"r":8},{"f":"derelict","v":0,"h":12,"c":4,"r":8},{"f":"derelict","v":0,"h":13,"c":5,"r":8},{"f":"derelict","v":0,"h":14,"c":6,"r":8},{"f":"derelict","v":0,"h":15,"c":7,"r":8},{"f":"derelict","v":0,"h":16,"c":8,"r":8},{"f":"derelict","v":0,"h":17,"c":9,"r":8},{"f":"derelict","v":0,"h":18,"c":10,"r":8},{"f":"derelict","v":0,"h":19,"c":0,"r":9},{"f":"derelict","v":0,"h":20,"c":1,"r":9},{"f":"derelict","v":0,"h":21,"c":2,"r":9},{"f":"derelict","v":0,"h":22,"c":3,"r":9},{"f":"derelict","v":0,"h":23,"c":4,"r":9}]};
+const HULL_ATLAS = {"cell":128,"cols":24,"rows":23,"width":3072,"height":2944,"headings":24,"families":["relay","stack","sensor","hab","wing","radiator","ring","truss","tender","courier","freighter","probe","derelict"],"craft":["tender","courier","freighter","probe","derelict"],"cells":[{"f":"relay","v":0,"h":0,"c":0,"r":0},{"f":"relay","v":1,"h":0,"c":1,"r":0},{"f":"relay","v":2,"h":0,"c":2,"r":0},{"f":"relay","v":3,"h":0,"c":3,"r":0},{"f":"relay","v":4,"h":0,"c":4,"r":0},{"f":"relay","v":5,"h":0,"c":5,"r":0},{"f":"relay","v":6,"h":0,"c":6,"r":0},{"f":"relay","v":7,"h":0,"c":7,"r":0},{"f":"stack","v":0,"h":0,"c":8,"r":0},{"f":"stack","v":1,"h":0,"c":9,"r":0},{"f":"stack","v":2,"h":0,"c":10,"r":0},{"f":"stack","v":3,"h":0,"c":11,"r":0},{"f":"stack","v":4,"h":0,"c":12,"r":0},{"f":"stack","v":5,"h":0,"c":13,"r":0},{"f":"stack","v":6,"h":0,"c":14,"r":0},{"f":"stack","v":7,"h":0,"c":15,"r":0},{"f":"sensor","v":0,"h":0,"c":16,"r":0},{"f":"sensor","v":1,"h":0,"c":17,"r":0},{"f":"sensor","v":2,"h":0,"c":18,"r":0},{"f":"sensor","v":3,"h":0,"c":19,"r":0},{"f":"sensor","v":4,"h":0,"c":20,"r":0},{"f":"sensor","v":5,"h":0,"c":21,"r":0},{"f":"sensor","v":6,"h":0,"c":22,"r":0},{"f":"sensor","v":7,"h":0,"c":23,"r":0},{"f":"hab","v":0,"h":0,"c":0,"r":1},{"f":"hab","v":1,"h":0,"c":1,"r":1},{"f":"hab","v":2,"h":0,"c":2,"r":1},{"f":"hab","v":3,"h":0,"c":3,"r":1},{"f":"hab","v":4,"h":0,"c":4,"r":1},{"f":"hab","v":5,"h":0,"c":5,"r":1},{"f":"hab","v":6,"h":0,"c":6,"r":1},{"f":"hab","v":7,"h":0,"c":7,"r":1},{"f":"wing","v":0,"h":0,"c":8,"r":1},{"f":"wing","v":1,"h":0,"c":9,"r":1},{"f":"wing","v":2,"h":0,"c":10,"r":1},{"f":"wing","v":3,"h":0,"c":11,"r":1},{"f":"wing","v":4,"h":0,"c":12,"r":1},{"f":"wing","v":5,"h":0,"c":13,"r":1},{"f":"wing","v":6,"h":0,"c":14,"r":1},{"f":"wing","v":7,"h":0,"c":15,"r":1},{"f":"radiator","v":0,"h":0,"c":16,"r":1},{"f":"radiator","v":1,"h":0,"c":17,"r":1},{"f":"radiator","v":2,"h":0,"c":18,"r":1},{"f":"radiator","v":3,"h":0,"c":19,"r":1},{"f":"radiator","v":4,"h":0,"c":20,"r":1},{"f":"radiator","v":5,"h":0,"c":21,"r":1},{"f":"radiator","v":6,"h":0,"c":22,"r":1},{"f":"radiator","v":7,"h":0,"c":23,"r":1},{"f":"ring","v":0,"h":0,"c":0,"r":2},{"f":"ring","v":1,"h":0,"c":1,"r":2},{"f":"ring","v":2,"h":0,"c":2,"r":2},{"f":"ring","v":3,"h":0,"c":3,"r":2},{"f":"ring","v":4,"h":0,"c":4,"r":2},{"f":"ring","v":5,"h":0,"c":5,"r":2},{"f":"ring","v":6,"h":0,"c":6,"r":2},{"f":"ring","v":7,"h":0,"c":7,"r":2},{"f":"truss","v":0,"h":0,"c":8,"r":2},{"f":"truss","v":1,"h":0,"c":9,"r":2},{"f":"truss","v":2,"h":0,"c":10,"r":2},{"f":"truss","v":3,"h":0,"c":11,"r":2},{"f":"truss","v":4,"h":0,"c":12,"r":2},{"f":"truss","v":5,"h":0,"c":13,"r":2},{"f":"truss","v":6,"h":0,"c":14,"r":2},{"f":"truss","v":7,"h":0,"c":15,"r":2},{"f":"tender","v":0,"h":0,"c":16,"r":2},{"f":"tender","v":1,"h":0,"c":17,"r":2},{"f":"tender","v":2,"h":0,"c":18,"r":2},{"f":"tender","v":3,"h":0,"c":19,"r":2},{"f":"tender","v":0,"h":1,"c":20,"r":2},{"f":"tender","v":1,"h":1,"c":21,"r":2},{"f":"tender","v":2,"h":1,"c":22,"r":2},{"f":"tender","v":3,"h":1,"c":23,"r":2},{"f":"tender","v":0,"h":2,"c":0,"r":3},{"f":"tender","v":1,"h":2,"c":1,"r":3},{"f":"tender","v":2,"h":2,"c":2,"r":3},{"f":"tender","v":3,"h":2,"c":3,"r":3},{"f":"tender","v":0,"h":3,"c":4,"r":3},{"f":"tender","v":1,"h":3,"c":5,"r":3},{"f":"tender","v":2,"h":3,"c":6,"r":3},{"f":"tender","v":3,"h":3,"c":7,"r":3},{"f":"tender","v":0,"h":4,"c":8,"r":3},{"f":"tender","v":1,"h":4,"c":9,"r":3},{"f":"tender","v":2,"h":4,"c":10,"r":3},{"f":"tender","v":3,"h":4,"c":11,"r":3},{"f":"tender","v":0,"h":5,"c":12,"r":3},{"f":"tender","v":1,"h":5,"c":13,"r":3},{"f":"tender","v":2,"h":5,"c":14,"r":3},{"f":"tender","v":3,"h":5,"c":15,"r":3},{"f":"tender","v":0,"h":6,"c":16,"r":3},{"f":"tender","v":1,"h":6,"c":17,"r":3},{"f":"tender","v":2,"h":6,"c":18,"r":3},{"f":"tender","v":3,"h":6,"c":19,"r":3},{"f":"tender","v":0,"h":7,"c":20,"r":3},{"f":"tender","v":1,"h":7,"c":21,"r":3},{"f":"tender","v":2,"h":7,"c":22,"r":3},{"f":"tender","v":3,"h":7,"c":23,"r":3},{"f":"tender","v":0,"h":8,"c":0,"r":4},{"f":"tender","v":1,"h":8,"c":1,"r":4},{"f":"tender","v":2,"h":8,"c":2,"r":4},{"f":"tender","v":3,"h":8,"c":3,"r":4},{"f":"tender","v":0,"h":9,"c":4,"r":4},{"f":"tender","v":1,"h":9,"c":5,"r":4},{"f":"tender","v":2,"h":9,"c":6,"r":4},{"f":"tender","v":3,"h":9,"c":7,"r":4},{"f":"tender","v":0,"h":10,"c":8,"r":4},{"f":"tender","v":1,"h":10,"c":9,"r":4},{"f":"tender","v":2,"h":10,"c":10,"r":4},{"f":"tender","v":3,"h":10,"c":11,"r":4},{"f":"tender","v":0,"h":11,"c":12,"r":4},{"f":"tender","v":1,"h":11,"c":13,"r":4},{"f":"tender","v":2,"h":11,"c":14,"r":4},{"f":"tender","v":3,"h":11,"c":15,"r":4},{"f":"tender","v":0,"h":12,"c":16,"r":4},{"f":"tender","v":1,"h":12,"c":17,"r":4},{"f":"tender","v":2,"h":12,"c":18,"r":4},{"f":"tender","v":3,"h":12,"c":19,"r":4},{"f":"tender","v":0,"h":13,"c":20,"r":4},{"f":"tender","v":1,"h":13,"c":21,"r":4},{"f":"tender","v":2,"h":13,"c":22,"r":4},{"f":"tender","v":3,"h":13,"c":23,"r":4},{"f":"tender","v":0,"h":14,"c":0,"r":5},{"f":"tender","v":1,"h":14,"c":1,"r":5},{"f":"tender","v":2,"h":14,"c":2,"r":5},{"f":"tender","v":3,"h":14,"c":3,"r":5},{"f":"tender","v":0,"h":15,"c":4,"r":5},{"f":"tender","v":1,"h":15,"c":5,"r":5},{"f":"tender","v":2,"h":15,"c":6,"r":5},{"f":"tender","v":3,"h":15,"c":7,"r":5},{"f":"tender","v":0,"h":16,"c":8,"r":5},{"f":"tender","v":1,"h":16,"c":9,"r":5},{"f":"tender","v":2,"h":16,"c":10,"r":5},{"f":"tender","v":3,"h":16,"c":11,"r":5},{"f":"tender","v":0,"h":17,"c":12,"r":5},{"f":"tender","v":1,"h":17,"c":13,"r":5},{"f":"tender","v":2,"h":17,"c":14,"r":5},{"f":"tender","v":3,"h":17,"c":15,"r":5},{"f":"tender","v":0,"h":18,"c":16,"r":5},{"f":"tender","v":1,"h":18,"c":17,"r":5},{"f":"tender","v":2,"h":18,"c":18,"r":5},{"f":"tender","v":3,"h":18,"c":19,"r":5},{"f":"tender","v":0,"h":19,"c":20,"r":5},{"f":"tender","v":1,"h":19,"c":21,"r":5},{"f":"tender","v":2,"h":19,"c":22,"r":5},{"f":"tender","v":3,"h":19,"c":23,"r":5},{"f":"tender","v":0,"h":20,"c":0,"r":6},{"f":"tender","v":1,"h":20,"c":1,"r":6},{"f":"tender","v":2,"h":20,"c":2,"r":6},{"f":"tender","v":3,"h":20,"c":3,"r":6},{"f":"tender","v":0,"h":21,"c":4,"r":6},{"f":"tender","v":1,"h":21,"c":5,"r":6},{"f":"tender","v":2,"h":21,"c":6,"r":6},{"f":"tender","v":3,"h":21,"c":7,"r":6},{"f":"tender","v":0,"h":22,"c":8,"r":6},{"f":"tender","v":1,"h":22,"c":9,"r":6},{"f":"tender","v":2,"h":22,"c":10,"r":6},{"f":"tender","v":3,"h":22,"c":11,"r":6},{"f":"tender","v":0,"h":23,"c":12,"r":6},{"f":"tender","v":1,"h":23,"c":13,"r":6},{"f":"tender","v":2,"h":23,"c":14,"r":6},{"f":"tender","v":3,"h":23,"c":15,"r":6},{"f":"courier","v":0,"h":0,"c":16,"r":6},{"f":"courier","v":1,"h":0,"c":17,"r":6},{"f":"courier","v":2,"h":0,"c":18,"r":6},{"f":"courier","v":3,"h":0,"c":19,"r":6},{"f":"courier","v":0,"h":1,"c":20,"r":6},{"f":"courier","v":1,"h":1,"c":21,"r":6},{"f":"courier","v":2,"h":1,"c":22,"r":6},{"f":"courier","v":3,"h":1,"c":23,"r":6},{"f":"courier","v":0,"h":2,"c":0,"r":7},{"f":"courier","v":1,"h":2,"c":1,"r":7},{"f":"courier","v":2,"h":2,"c":2,"r":7},{"f":"courier","v":3,"h":2,"c":3,"r":7},{"f":"courier","v":0,"h":3,"c":4,"r":7},{"f":"courier","v":1,"h":3,"c":5,"r":7},{"f":"courier","v":2,"h":3,"c":6,"r":7},{"f":"courier","v":3,"h":3,"c":7,"r":7},{"f":"courier","v":0,"h":4,"c":8,"r":7},{"f":"courier","v":1,"h":4,"c":9,"r":7},{"f":"courier","v":2,"h":4,"c":10,"r":7},{"f":"courier","v":3,"h":4,"c":11,"r":7},{"f":"courier","v":0,"h":5,"c":12,"r":7},{"f":"courier","v":1,"h":5,"c":13,"r":7},{"f":"courier","v":2,"h":5,"c":14,"r":7},{"f":"courier","v":3,"h":5,"c":15,"r":7},{"f":"courier","v":0,"h":6,"c":16,"r":7},{"f":"courier","v":1,"h":6,"c":17,"r":7},{"f":"courier","v":2,"h":6,"c":18,"r":7},{"f":"courier","v":3,"h":6,"c":19,"r":7},{"f":"courier","v":0,"h":7,"c":20,"r":7},{"f":"courier","v":1,"h":7,"c":21,"r":7},{"f":"courier","v":2,"h":7,"c":22,"r":7},{"f":"courier","v":3,"h":7,"c":23,"r":7},{"f":"courier","v":0,"h":8,"c":0,"r":8},{"f":"courier","v":1,"h":8,"c":1,"r":8},{"f":"courier","v":2,"h":8,"c":2,"r":8},{"f":"courier","v":3,"h":8,"c":3,"r":8},{"f":"courier","v":0,"h":9,"c":4,"r":8},{"f":"courier","v":1,"h":9,"c":5,"r":8},{"f":"courier","v":2,"h":9,"c":6,"r":8},{"f":"courier","v":3,"h":9,"c":7,"r":8},{"f":"courier","v":0,"h":10,"c":8,"r":8},{"f":"courier","v":1,"h":10,"c":9,"r":8},{"f":"courier","v":2,"h":10,"c":10,"r":8},{"f":"courier","v":3,"h":10,"c":11,"r":8},{"f":"courier","v":0,"h":11,"c":12,"r":8},{"f":"courier","v":1,"h":11,"c":13,"r":8},{"f":"courier","v":2,"h":11,"c":14,"r":8},{"f":"courier","v":3,"h":11,"c":15,"r":8},{"f":"courier","v":0,"h":12,"c":16,"r":8},{"f":"courier","v":1,"h":12,"c":17,"r":8},{"f":"courier","v":2,"h":12,"c":18,"r":8},{"f":"courier","v":3,"h":12,"c":19,"r":8},{"f":"courier","v":0,"h":13,"c":20,"r":8},{"f":"courier","v":1,"h":13,"c":21,"r":8},{"f":"courier","v":2,"h":13,"c":22,"r":8},{"f":"courier","v":3,"h":13,"c":23,"r":8},{"f":"courier","v":0,"h":14,"c":0,"r":9},{"f":"courier","v":1,"h":14,"c":1,"r":9},{"f":"courier","v":2,"h":14,"c":2,"r":9},{"f":"courier","v":3,"h":14,"c":3,"r":9},{"f":"courier","v":0,"h":15,"c":4,"r":9},{"f":"courier","v":1,"h":15,"c":5,"r":9},{"f":"courier","v":2,"h":15,"c":6,"r":9},{"f":"courier","v":3,"h":15,"c":7,"r":9},{"f":"courier","v":0,"h":16,"c":8,"r":9},{"f":"courier","v":1,"h":16,"c":9,"r":9},{"f":"courier","v":2,"h":16,"c":10,"r":9},{"f":"courier","v":3,"h":16,"c":11,"r":9},{"f":"courier","v":0,"h":17,"c":12,"r":9},{"f":"courier","v":1,"h":17,"c":13,"r":9},{"f":"courier","v":2,"h":17,"c":14,"r":9},{"f":"courier","v":3,"h":17,"c":15,"r":9},{"f":"courier","v":0,"h":18,"c":16,"r":9},{"f":"courier","v":1,"h":18,"c":17,"r":9},{"f":"courier","v":2,"h":18,"c":18,"r":9},{"f":"courier","v":3,"h":18,"c":19,"r":9},{"f":"courier","v":0,"h":19,"c":20,"r":9},{"f":"courier","v":1,"h":19,"c":21,"r":9},{"f":"courier","v":2,"h":19,"c":22,"r":9},{"f":"courier","v":3,"h":19,"c":23,"r":9},{"f":"courier","v":0,"h":20,"c":0,"r":10},{"f":"courier","v":1,"h":20,"c":1,"r":10},{"f":"courier","v":2,"h":20,"c":2,"r":10},{"f":"courier","v":3,"h":20,"c":3,"r":10},{"f":"courier","v":0,"h":21,"c":4,"r":10},{"f":"courier","v":1,"h":21,"c":5,"r":10},{"f":"courier","v":2,"h":21,"c":6,"r":10},{"f":"courier","v":3,"h":21,"c":7,"r":10},{"f":"courier","v":0,"h":22,"c":8,"r":10},{"f":"courier","v":1,"h":22,"c":9,"r":10},{"f":"courier","v":2,"h":22,"c":10,"r":10},{"f":"courier","v":3,"h":22,"c":11,"r":10},{"f":"courier","v":0,"h":23,"c":12,"r":10},{"f":"courier","v":1,"h":23,"c":13,"r":10},{"f":"courier","v":2,"h":23,"c":14,"r":10},{"f":"courier","v":3,"h":23,"c":15,"r":10},{"f":"freighter","v":0,"h":0,"c":16,"r":10},{"f":"freighter","v":1,"h":0,"c":17,"r":10},{"f":"freighter","v":2,"h":0,"c":18,"r":10},{"f":"freighter","v":3,"h":0,"c":19,"r":10},{"f":"freighter","v":0,"h":1,"c":20,"r":10},{"f":"freighter","v":1,"h":1,"c":21,"r":10},{"f":"freighter","v":2,"h":1,"c":22,"r":10},{"f":"freighter","v":3,"h":1,"c":23,"r":10},{"f":"freighter","v":0,"h":2,"c":0,"r":11},{"f":"freighter","v":1,"h":2,"c":1,"r":11},{"f":"freighter","v":2,"h":2,"c":2,"r":11},{"f":"freighter","v":3,"h":2,"c":3,"r":11},{"f":"freighter","v":0,"h":3,"c":4,"r":11},{"f":"freighter","v":1,"h":3,"c":5,"r":11},{"f":"freighter","v":2,"h":3,"c":6,"r":11},{"f":"freighter","v":3,"h":3,"c":7,"r":11},{"f":"freighter","v":0,"h":4,"c":8,"r":11},{"f":"freighter","v":1,"h":4,"c":9,"r":11},{"f":"freighter","v":2,"h":4,"c":10,"r":11},{"f":"freighter","v":3,"h":4,"c":11,"r":11},{"f":"freighter","v":0,"h":5,"c":12,"r":11},{"f":"freighter","v":1,"h":5,"c":13,"r":11},{"f":"freighter","v":2,"h":5,"c":14,"r":11},{"f":"freighter","v":3,"h":5,"c":15,"r":11},{"f":"freighter","v":0,"h":6,"c":16,"r":11},{"f":"freighter","v":1,"h":6,"c":17,"r":11},{"f":"freighter","v":2,"h":6,"c":18,"r":11},{"f":"freighter","v":3,"h":6,"c":19,"r":11},{"f":"freighter","v":0,"h":7,"c":20,"r":11},{"f":"freighter","v":1,"h":7,"c":21,"r":11},{"f":"freighter","v":2,"h":7,"c":22,"r":11},{"f":"freighter","v":3,"h":7,"c":23,"r":11},{"f":"freighter","v":0,"h":8,"c":0,"r":12},{"f":"freighter","v":1,"h":8,"c":1,"r":12},{"f":"freighter","v":2,"h":8,"c":2,"r":12},{"f":"freighter","v":3,"h":8,"c":3,"r":12},{"f":"freighter","v":0,"h":9,"c":4,"r":12},{"f":"freighter","v":1,"h":9,"c":5,"r":12},{"f":"freighter","v":2,"h":9,"c":6,"r":12},{"f":"freighter","v":3,"h":9,"c":7,"r":12},{"f":"freighter","v":0,"h":10,"c":8,"r":12},{"f":"freighter","v":1,"h":10,"c":9,"r":12},{"f":"freighter","v":2,"h":10,"c":10,"r":12},{"f":"freighter","v":3,"h":10,"c":11,"r":12},{"f":"freighter","v":0,"h":11,"c":12,"r":12},{"f":"freighter","v":1,"h":11,"c":13,"r":12},{"f":"freighter","v":2,"h":11,"c":14,"r":12},{"f":"freighter","v":3,"h":11,"c":15,"r":12},{"f":"freighter","v":0,"h":12,"c":16,"r":12},{"f":"freighter","v":1,"h":12,"c":17,"r":12},{"f":"freighter","v":2,"h":12,"c":18,"r":12},{"f":"freighter","v":3,"h":12,"c":19,"r":12},{"f":"freighter","v":0,"h":13,"c":20,"r":12},{"f":"freighter","v":1,"h":13,"c":21,"r":12},{"f":"freighter","v":2,"h":13,"c":22,"r":12},{"f":"freighter","v":3,"h":13,"c":23,"r":12},{"f":"freighter","v":0,"h":14,"c":0,"r":13},{"f":"freighter","v":1,"h":14,"c":1,"r":13},{"f":"freighter","v":2,"h":14,"c":2,"r":13},{"f":"freighter","v":3,"h":14,"c":3,"r":13},{"f":"freighter","v":0,"h":15,"c":4,"r":13},{"f":"freighter","v":1,"h":15,"c":5,"r":13},{"f":"freighter","v":2,"h":15,"c":6,"r":13},{"f":"freighter","v":3,"h":15,"c":7,"r":13},{"f":"freighter","v":0,"h":16,"c":8,"r":13},{"f":"freighter","v":1,"h":16,"c":9,"r":13},{"f":"freighter","v":2,"h":16,"c":10,"r":13},{"f":"freighter","v":3,"h":16,"c":11,"r":13},{"f":"freighter","v":0,"h":17,"c":12,"r":13},{"f":"freighter","v":1,"h":17,"c":13,"r":13},{"f":"freighter","v":2,"h":17,"c":14,"r":13},{"f":"freighter","v":3,"h":17,"c":15,"r":13},{"f":"freighter","v":0,"h":18,"c":16,"r":13},{"f":"freighter","v":1,"h":18,"c":17,"r":13},{"f":"freighter","v":2,"h":18,"c":18,"r":13},{"f":"freighter","v":3,"h":18,"c":19,"r":13},{"f":"freighter","v":0,"h":19,"c":20,"r":13},{"f":"freighter","v":1,"h":19,"c":21,"r":13},{"f":"freighter","v":2,"h":19,"c":22,"r":13},{"f":"freighter","v":3,"h":19,"c":23,"r":13},{"f":"freighter","v":0,"h":20,"c":0,"r":14},{"f":"freighter","v":1,"h":20,"c":1,"r":14},{"f":"freighter","v":2,"h":20,"c":2,"r":14},{"f":"freighter","v":3,"h":20,"c":3,"r":14},{"f":"freighter","v":0,"h":21,"c":4,"r":14},{"f":"freighter","v":1,"h":21,"c":5,"r":14},{"f":"freighter","v":2,"h":21,"c":6,"r":14},{"f":"freighter","v":3,"h":21,"c":7,"r":14},{"f":"freighter","v":0,"h":22,"c":8,"r":14},{"f":"freighter","v":1,"h":22,"c":9,"r":14},{"f":"freighter","v":2,"h":22,"c":10,"r":14},{"f":"freighter","v":3,"h":22,"c":11,"r":14},{"f":"freighter","v":0,"h":23,"c":12,"r":14},{"f":"freighter","v":1,"h":23,"c":13,"r":14},{"f":"freighter","v":2,"h":23,"c":14,"r":14},{"f":"freighter","v":3,"h":23,"c":15,"r":14},{"f":"probe","v":0,"h":0,"c":16,"r":14},{"f":"probe","v":1,"h":0,"c":17,"r":14},{"f":"probe","v":2,"h":0,"c":18,"r":14},{"f":"probe","v":3,"h":0,"c":19,"r":14},{"f":"probe","v":0,"h":1,"c":20,"r":14},{"f":"probe","v":1,"h":1,"c":21,"r":14},{"f":"probe","v":2,"h":1,"c":22,"r":14},{"f":"probe","v":3,"h":1,"c":23,"r":14},{"f":"probe","v":0,"h":2,"c":0,"r":15},{"f":"probe","v":1,"h":2,"c":1,"r":15},{"f":"probe","v":2,"h":2,"c":2,"r":15},{"f":"probe","v":3,"h":2,"c":3,"r":15},{"f":"probe","v":0,"h":3,"c":4,"r":15},{"f":"probe","v":1,"h":3,"c":5,"r":15},{"f":"probe","v":2,"h":3,"c":6,"r":15},{"f":"probe","v":3,"h":3,"c":7,"r":15},{"f":"probe","v":0,"h":4,"c":8,"r":15},{"f":"probe","v":1,"h":4,"c":9,"r":15},{"f":"probe","v":2,"h":4,"c":10,"r":15},{"f":"probe","v":3,"h":4,"c":11,"r":15},{"f":"probe","v":0,"h":5,"c":12,"r":15},{"f":"probe","v":1,"h":5,"c":13,"r":15},{"f":"probe","v":2,"h":5,"c":14,"r":15},{"f":"probe","v":3,"h":5,"c":15,"r":15},{"f":"probe","v":0,"h":6,"c":16,"r":15},{"f":"probe","v":1,"h":6,"c":17,"r":15},{"f":"probe","v":2,"h":6,"c":18,"r":15},{"f":"probe","v":3,"h":6,"c":19,"r":15},{"f":"probe","v":0,"h":7,"c":20,"r":15},{"f":"probe","v":1,"h":7,"c":21,"r":15},{"f":"probe","v":2,"h":7,"c":22,"r":15},{"f":"probe","v":3,"h":7,"c":23,"r":15},{"f":"probe","v":0,"h":8,"c":0,"r":16},{"f":"probe","v":1,"h":8,"c":1,"r":16},{"f":"probe","v":2,"h":8,"c":2,"r":16},{"f":"probe","v":3,"h":8,"c":3,"r":16},{"f":"probe","v":0,"h":9,"c":4,"r":16},{"f":"probe","v":1,"h":9,"c":5,"r":16},{"f":"probe","v":2,"h":9,"c":6,"r":16},{"f":"probe","v":3,"h":9,"c":7,"r":16},{"f":"probe","v":0,"h":10,"c":8,"r":16},{"f":"probe","v":1,"h":10,"c":9,"r":16},{"f":"probe","v":2,"h":10,"c":10,"r":16},{"f":"probe","v":3,"h":10,"c":11,"r":16},{"f":"probe","v":0,"h":11,"c":12,"r":16},{"f":"probe","v":1,"h":11,"c":13,"r":16},{"f":"probe","v":2,"h":11,"c":14,"r":16},{"f":"probe","v":3,"h":11,"c":15,"r":16},{"f":"probe","v":0,"h":12,"c":16,"r":16},{"f":"probe","v":1,"h":12,"c":17,"r":16},{"f":"probe","v":2,"h":12,"c":18,"r":16},{"f":"probe","v":3,"h":12,"c":19,"r":16},{"f":"probe","v":0,"h":13,"c":20,"r":16},{"f":"probe","v":1,"h":13,"c":21,"r":16},{"f":"probe","v":2,"h":13,"c":22,"r":16},{"f":"probe","v":3,"h":13,"c":23,"r":16},{"f":"probe","v":0,"h":14,"c":0,"r":17},{"f":"probe","v":1,"h":14,"c":1,"r":17},{"f":"probe","v":2,"h":14,"c":2,"r":17},{"f":"probe","v":3,"h":14,"c":3,"r":17},{"f":"probe","v":0,"h":15,"c":4,"r":17},{"f":"probe","v":1,"h":15,"c":5,"r":17},{"f":"probe","v":2,"h":15,"c":6,"r":17},{"f":"probe","v":3,"h":15,"c":7,"r":17},{"f":"probe","v":0,"h":16,"c":8,"r":17},{"f":"probe","v":1,"h":16,"c":9,"r":17},{"f":"probe","v":2,"h":16,"c":10,"r":17},{"f":"probe","v":3,"h":16,"c":11,"r":17},{"f":"probe","v":0,"h":17,"c":12,"r":17},{"f":"probe","v":1,"h":17,"c":13,"r":17},{"f":"probe","v":2,"h":17,"c":14,"r":17},{"f":"probe","v":3,"h":17,"c":15,"r":17},{"f":"probe","v":0,"h":18,"c":16,"r":17},{"f":"probe","v":1,"h":18,"c":17,"r":17},{"f":"probe","v":2,"h":18,"c":18,"r":17},{"f":"probe","v":3,"h":18,"c":19,"r":17},{"f":"probe","v":0,"h":19,"c":20,"r":17},{"f":"probe","v":1,"h":19,"c":21,"r":17},{"f":"probe","v":2,"h":19,"c":22,"r":17},{"f":"probe","v":3,"h":19,"c":23,"r":17},{"f":"probe","v":0,"h":20,"c":0,"r":18},{"f":"probe","v":1,"h":20,"c":1,"r":18},{"f":"probe","v":2,"h":20,"c":2,"r":18},{"f":"probe","v":3,"h":20,"c":3,"r":18},{"f":"probe","v":0,"h":21,"c":4,"r":18},{"f":"probe","v":1,"h":21,"c":5,"r":18},{"f":"probe","v":2,"h":21,"c":6,"r":18},{"f":"probe","v":3,"h":21,"c":7,"r":18},{"f":"probe","v":0,"h":22,"c":8,"r":18},{"f":"probe","v":1,"h":22,"c":9,"r":18},{"f":"probe","v":2,"h":22,"c":10,"r":18},{"f":"probe","v":3,"h":22,"c":11,"r":18},{"f":"probe","v":0,"h":23,"c":12,"r":18},{"f":"probe","v":1,"h":23,"c":13,"r":18},{"f":"probe","v":2,"h":23,"c":14,"r":18},{"f":"probe","v":3,"h":23,"c":15,"r":18},{"f":"derelict","v":0,"h":0,"c":16,"r":18},{"f":"derelict","v":1,"h":0,"c":17,"r":18},{"f":"derelict","v":2,"h":0,"c":18,"r":18},{"f":"derelict","v":3,"h":0,"c":19,"r":18},{"f":"derelict","v":0,"h":1,"c":20,"r":18},{"f":"derelict","v":1,"h":1,"c":21,"r":18},{"f":"derelict","v":2,"h":1,"c":22,"r":18},{"f":"derelict","v":3,"h":1,"c":23,"r":18},{"f":"derelict","v":0,"h":2,"c":0,"r":19},{"f":"derelict","v":1,"h":2,"c":1,"r":19},{"f":"derelict","v":2,"h":2,"c":2,"r":19},{"f":"derelict","v":3,"h":2,"c":3,"r":19},{"f":"derelict","v":0,"h":3,"c":4,"r":19},{"f":"derelict","v":1,"h":3,"c":5,"r":19},{"f":"derelict","v":2,"h":3,"c":6,"r":19},{"f":"derelict","v":3,"h":3,"c":7,"r":19},{"f":"derelict","v":0,"h":4,"c":8,"r":19},{"f":"derelict","v":1,"h":4,"c":9,"r":19},{"f":"derelict","v":2,"h":4,"c":10,"r":19},{"f":"derelict","v":3,"h":4,"c":11,"r":19},{"f":"derelict","v":0,"h":5,"c":12,"r":19},{"f":"derelict","v":1,"h":5,"c":13,"r":19},{"f":"derelict","v":2,"h":5,"c":14,"r":19},{"f":"derelict","v":3,"h":5,"c":15,"r":19},{"f":"derelict","v":0,"h":6,"c":16,"r":19},{"f":"derelict","v":1,"h":6,"c":17,"r":19},{"f":"derelict","v":2,"h":6,"c":18,"r":19},{"f":"derelict","v":3,"h":6,"c":19,"r":19},{"f":"derelict","v":0,"h":7,"c":20,"r":19},{"f":"derelict","v":1,"h":7,"c":21,"r":19},{"f":"derelict","v":2,"h":7,"c":22,"r":19},{"f":"derelict","v":3,"h":7,"c":23,"r":19},{"f":"derelict","v":0,"h":8,"c":0,"r":20},{"f":"derelict","v":1,"h":8,"c":1,"r":20},{"f":"derelict","v":2,"h":8,"c":2,"r":20},{"f":"derelict","v":3,"h":8,"c":3,"r":20},{"f":"derelict","v":0,"h":9,"c":4,"r":20},{"f":"derelict","v":1,"h":9,"c":5,"r":20},{"f":"derelict","v":2,"h":9,"c":6,"r":20},{"f":"derelict","v":3,"h":9,"c":7,"r":20},{"f":"derelict","v":0,"h":10,"c":8,"r":20},{"f":"derelict","v":1,"h":10,"c":9,"r":20},{"f":"derelict","v":2,"h":10,"c":10,"r":20},{"f":"derelict","v":3,"h":10,"c":11,"r":20},{"f":"derelict","v":0,"h":11,"c":12,"r":20},{"f":"derelict","v":1,"h":11,"c":13,"r":20},{"f":"derelict","v":2,"h":11,"c":14,"r":20},{"f":"derelict","v":3,"h":11,"c":15,"r":20},{"f":"derelict","v":0,"h":12,"c":16,"r":20},{"f":"derelict","v":1,"h":12,"c":17,"r":20},{"f":"derelict","v":2,"h":12,"c":18,"r":20},{"f":"derelict","v":3,"h":12,"c":19,"r":20},{"f":"derelict","v":0,"h":13,"c":20,"r":20},{"f":"derelict","v":1,"h":13,"c":21,"r":20},{"f":"derelict","v":2,"h":13,"c":22,"r":20},{"f":"derelict","v":3,"h":13,"c":23,"r":20},{"f":"derelict","v":0,"h":14,"c":0,"r":21},{"f":"derelict","v":1,"h":14,"c":1,"r":21},{"f":"derelict","v":2,"h":14,"c":2,"r":21},{"f":"derelict","v":3,"h":14,"c":3,"r":21},{"f":"derelict","v":0,"h":15,"c":4,"r":21},{"f":"derelict","v":1,"h":15,"c":5,"r":21},{"f":"derelict","v":2,"h":15,"c":6,"r":21},{"f":"derelict","v":3,"h":15,"c":7,"r":21},{"f":"derelict","v":0,"h":16,"c":8,"r":21},{"f":"derelict","v":1,"h":16,"c":9,"r":21},{"f":"derelict","v":2,"h":16,"c":10,"r":21},{"f":"derelict","v":3,"h":16,"c":11,"r":21},{"f":"derelict","v":0,"h":17,"c":12,"r":21},{"f":"derelict","v":1,"h":17,"c":13,"r":21},{"f":"derelict","v":2,"h":17,"c":14,"r":21},{"f":"derelict","v":3,"h":17,"c":15,"r":21},{"f":"derelict","v":0,"h":18,"c":16,"r":21},{"f":"derelict","v":1,"h":18,"c":17,"r":21},{"f":"derelict","v":2,"h":18,"c":18,"r":21},{"f":"derelict","v":3,"h":18,"c":19,"r":21},{"f":"derelict","v":0,"h":19,"c":20,"r":21},{"f":"derelict","v":1,"h":19,"c":21,"r":21},{"f":"derelict","v":2,"h":19,"c":22,"r":21},{"f":"derelict","v":3,"h":19,"c":23,"r":21},{"f":"derelict","v":0,"h":20,"c":0,"r":22},{"f":"derelict","v":1,"h":20,"c":1,"r":22},{"f":"derelict","v":2,"h":20,"c":2,"r":22},{"f":"derelict","v":3,"h":20,"c":3,"r":22},{"f":"derelict","v":0,"h":21,"c":4,"r":22},{"f":"derelict","v":1,"h":21,"c":5,"r":22},{"f":"derelict","v":2,"h":21,"c":6,"r":22},{"f":"derelict","v":3,"h":21,"c":7,"r":22},{"f":"derelict","v":0,"h":22,"c":8,"r":22},{"f":"derelict","v":1,"h":22,"c":9,"r":22},{"f":"derelict","v":2,"h":22,"c":10,"r":22},{"f":"derelict","v":3,"h":22,"c":11,"r":22},{"f":"derelict","v":0,"h":23,"c":12,"r":22},{"f":"derelict","v":1,"h":23,"c":13,"r":22},{"f":"derelict","v":2,"h":23,"c":14,"r":22},{"f":"derelict","v":3,"h":23,"c":15,"r":22}]};
+</script>
+
+<script>
+/* ─────────────────────────────────────────────────────────────────────────
+   hullpass.js: draws one hull mesh, with its shadow, into a WebGL context.
+
+   Its own file so the chart and dev/forge.html draw hulls with the same code.
+   A hull designed under a different renderer looks right there and wrong here.
+   ───────────────────────────────────────────────────────────────────────── */
+
+function makeHullPass(gl, compile) {
+  gl.getExtension("OES_standard_derivatives");
+  const smooth = gl.getExtension("EXT_texture_filter_anisotropic");
+  const link = (vs, fs) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    ["a_pos", "a_mat", "a_nrm"].forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+    return p;
+  };
+  const prog = link(HULL_VS, HULL_FS), shadowProg = link(SHADOW_VS, SHADOW_FS);
+  const HU = {}, SU = {};
+  ["u_center","u_res","u_scale","u_head","u_light","u_tint","u_lit","u_sel","u_ghost",
+   "u_accent","u_matBase","u_matKind","u_shadow","u_shadowTex","u_shadowPx",
+   "u_shadowSpan","u_plate","u_plateN","u_trim","u_trimN","u_fill","u_fillDir","u_time","u_tilt"]
+    .forEach(n => HU[n] = gl.getUniformLocation(prog, n));
+  ["u_head","u_shadow","u_tilt"].forEach(n => SU[n] = gl.getUniformLocation(shadowProg, n));
+
+  /* One shadow map, reused by every hull in turn. A small hull only uses a
+     corner of it, so twenty stations on screen do not cost twenty full clears. */
+  const SIZE = 2048;
+  const tex = gl.createTexture(), fbo = gl.createFramebuffer(), depth = gl.createRenderbuffer();
+  gl.activeTexture(gl.TEXTURE6);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIZE, SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
+                        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SIZE, SIZE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  gl.useProgram(prog);
+  gl.uniform3fv(HU.u_matBase, HULLS.MATERIALS.flatMap(m => m.base));
+  gl.uniform3fv(HU.u_matKind, HULLS.MATERIALS.flatMap(m => [m.metal, m.rough, m.emit]));
+  gl.uniform1i(HU.u_shadowTex, 6);
+  /* The sheets every modelled hull shares, a grey dot until they load. WebGL promises
+     only eight texture units, so these take 2 to 5, which the worlds use as well:
+     each side binds its own again before it draws. */
+  const SHEETS = ["plate", "plate-n", "trim", "trim-n"];
+  const sheets = SHEETS.map((name, i) => {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2 + i);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+      new Uint8Array(i % 2 ? [128, 128, 255, 255] : [235, 235, 235, 128]));
+    gl.uniform1i(HU["u_" + name.replace("-n", "N")], 2 + i);
+    return t;
+  });
+  gl.activeTexture(gl.TEXTURE0);
+  const dressed = {};              // directory -> the sheets on their way from it
+  gl.uniform1f(HU.u_shadowPx, 1 / SIZE);
+
+  const S = HULLS.STRIDE * 4, sunFrame = new Float32Array(9);
+
+  const upload = ({ data, count }) => {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return { buf, count };
+  };
+
+  const get = async (file) => {
+    const res = await fetch(file);
+    if (!res.ok) throw new Error(`${file}: ${res.status}`);
+    return res;
+  };
+  // decoded off the main thread, and to the bytes as stored: alpha is polish, not cover
+  const dress = (at) => Promise.all(SHEETS.map(async (name, i) => {
+    const blob = await (await get(`${at}ships/${name}.webp`)).blob();
+    const img = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    gl.activeTexture(gl.TEXTURE2 + i);
+    gl.bindTexture(gl.TEXTURE_2D, sheets[i]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    img.close();
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (smooth) gl.texParameteri(gl.TEXTURE_2D, smooth.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    gl.activeTexture(gl.TEXTURE0);
+  }));
+
+  return {
+    upload,
+
+    /* A modelled hull, from the directory `at`, once the sheets it wears are there
+       too. Rejects when any is missing, and the caller builds the hull instead. */
+    async model(name, at) {
+      const bin = get(`${at}ships/${name}.bin`).then(r => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      dressed[at] ||= dress(at).catch(e => { dressed[at] = null; throw e; });
+      return upload(HULLS.modelMesh(new Uint8Array((await Promise.all([bin, dressed[at]]))[0])));
+    },
+
+    drop(mesh) { gl.deleteBuffer(mesh.buf); },
+
+    /* x, y, r in device pixels; w, h the canvas; tilt the sine of the viewing
+       angle above the plane, the chart's own unless given. Leaves its own program and
+       buffer bound, the depth test off, and only attribute 0 enabled. */
+    draw(mesh, o) {
+      const tilt = o.tilt === undefined ? 0.40 : o.tilt, flat = Math.sqrt(1 - tilt * tilt);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
+      [0, 24, 12].forEach((at, i) => {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i, 3, gl.FLOAT, false, S, at);
+      });
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+
+      /* The sun's own axes, in view space: across, up, and toward it. Divided
+         by 1.5, which is as far as a turning hull reaches from its centre. */
+      const n = Math.hypot(o.lx, o.ly, 0.42), k = 1 / 1.5;
+      const L = [o.lx / n, o.ly / n, 0.42 / n], h = Math.hypot(L[0], L[1]) || 1;
+      const X = [-L[1] / h, L[0] / h, 0];
+      const Y = [L[1] * X[2] - L[2] * X[1], L[2] * X[0] - L[0] * X[2], L[0] * X[1] - L[1] * X[0]];
+      for (let i = 0; i < 3; i++) {
+        sunFrame[i * 3] = X[i] * k; sunFrame[i * 3 + 1] = Y[i] * k; sunFrame[i * 3 + 2] = L[i] * k;
+      }
+      const span = o.r < 90 ? 0.25 : o.r < 180 ? 0.5 : 1;
+
+      gl.useProgram(shadowProg);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, SIZE * span, SIZE * span);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, SIZE * span, SIZE * span);
+      gl.disable(gl.BLEND);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform1f(SU.u_head, o.head);
+      gl.uniform2f(SU.u_tilt, tilt, flat);
+      gl.uniformMatrix3fv(SU.u_shadow, false, sunFrame);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      gl.enable(gl.BLEND);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, o.w, o.h);
+
+      /* Depth is cleared PER HULL. Two stations that overlap on screen must not
+         depth-test against each other: they are separate objects at separate
+         distances, and the chart has already decided their order. */
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(prog);
+      sheets.forEach((t, i) => { gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(HU.u_shadowSpan, span);
+      gl.uniformMatrix3fv(HU.u_shadow, false, sunFrame);
+      gl.uniform2f(HU.u_center, o.x, o.y);
+      gl.uniform2f(HU.u_res, o.w, o.h);
+      gl.uniform1f(HU.u_scale, o.r);
+      gl.uniform1f(HU.u_head, o.head);
+      gl.uniform2f(HU.u_tilt, tilt, flat);
+      gl.uniform2f(HU.u_light, o.lx, o.ly);
+      gl.uniform3fv(HU.u_tint, o.tint);
+      gl.uniform3fv(HU.u_accent, o.accent);
+      gl.uniform3fv(HU.u_fill, o.fill);
+      gl.uniform2f(HU.u_fillDir, o.fx, o.fy);
+      gl.uniform1f(HU.u_time, o.time);
+      gl.uniform1f(HU.u_lit, o.lit);
+      gl.uniform1f(HU.u_sel, o.sel);
+      gl.uniform1f(HU.u_ghost, o.ghost);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+
+      gl.disable(gl.DEPTH_TEST);
+      gl.disableVertexAttribArray(1);
+      gl.disableVertexAttribArray(2);
+    },
+  };
+}
 </script>
 
 <script>
@@ -3047,121 +3728,258 @@ const VS = `
    so a hull does not jump when it crosses the threshold between the two.
    ───────────────────────────────────────────────────────────────────────── */
 
-const HULL_VS = `
-  attribute vec3 a_pos;
-  attribute vec3 a_nrm;
-  attribute float a_mat;
-  attribute float a_tone;
-  uniform vec2  u_center, u_res;
-  uniform float u_scale, u_head;
-  varying vec3  v_n;
-  varying float v_m, v_t;
-  varying vec3  v_world;
-  void main(){
-    /* Craft point where they are going. With real geometry that is a rotation
-       about the plane's normal rather than a choice between baked frames, so
-       the heading is continuous and nothing steps. */
-    float c = cos(u_head), s = sin(u_head);
-    vec3 p = vec3(a_pos.x * c - a_pos.y * s, a_pos.x * s + a_pos.y * c, a_pos.z);
-    vec3 n = vec3(a_nrm.x * c - a_nrm.y * s, a_nrm.x * s + a_nrm.y * c, a_nrm.z);
-    v_world = p;
+/* ── hull lighting ─────────────────────────────────────────────────────────
+   Shared by the live mesh (HULL_FS) and the baked sprite (FS), so a station
+   does not change as you zoom through the threshold between them.
 
-    /* The chart's view basis: +y across the plane is squashed by TILT and +z
-       out of the plane stands up. Both lean toward the viewer, which is what
-       the third row is — and it is also the depth we sort on. */
-    const float TILT = 0.40, COS = 0.9165151;
-    vec2 sxy = vec2(p.x, p.y * TILT - p.z * COS);
-    float key = p.y * COS + p.z * TILT;
-    v_n = normalize(vec3(n.x, n.y * TILT - n.z * COS, n.y * COS + n.z * TILT));
-    v_m = a_mat;
-    v_t = a_tone;
+   Metal reads as metal because it reflects something, and there is nothing in
+   an empty sky to reflect. So the sky here is a small studio written as a
+   function: the sun, a cool softbox overhead, a faint band where the dust of
+   the plane would be, and the world the station orbits. */
+const HULL_LIGHT = `
+  uniform vec3 u_fill;      // light from the parent world: its colour, dimmed
+  uniform vec2 u_fillDir;   // and the way to it on screen
 
-    vec2 px = u_center + sxy * u_scale;
-    vec2 cc = (px / u_res) * 2.0 - 1.0;
-    /* Depth from the view-space key, mapped into clip space. The range is
-       generous because a hull is normalised to about a unit box and the scale
-       is applied in screen space, not here. */
-    gl_Position = vec4(cc.x, -cc.y, clamp(-key * 0.25, -0.99, 0.99), 1.0);
+  vec3 studio(vec3 R, vec3 L, float rough){
+    float g = 1.0 - rough;
+    vec3 c = vec3(0.020, 0.027, 0.042);
+    c += vec3(1.00, 0.90, 0.76) * pow(max(dot(R, L), 0.0), 3.0 + 40.0 * g * g) * (0.35 + 1.8 * g * g);
+    c += vec3(0.30, 0.42, 0.62) * smoothstep(0.05 - rough * 0.5, 0.95, -R.y) * 0.75;
+    float band = dot(R, vec3(0.0, -0.9165, 0.40));
+    c += vec3(0.42, 0.36, 0.32) * exp(-band * band * (3.0 + 22.0 * g)) * 0.30;
+    c += u_fill * pow(max(dot(R, normalize(vec3(u_fillDir, 0.25))), 0.0), 1.5 + 7.0 * g) * 1.6;
+    return c;
+  }
+
+  vec3 hullLight(vec3 base, float metal, float rough, vec3 n, vec3 L, float ao, float sun){
+    vec3  V  = vec3(0.0, 0.0, 1.0);
+    vec3  H  = normalize(L + V);
+    float nl = max(dot(n, L), 0.0), nv = max(n.z, 0.06), nh = max(dot(n, H), 0.0);
+    vec3  f0 = mix(vec3(0.04), base, metal);
+    float a  = rough * rough, d = nh * nh * (a * a - 1.0) + 1.0;
+    float spec = a * a / (3.1416 * d * d) * 0.25 / mix(nl * nv, 1.0, 0.35 + 0.4 * rough);
+    vec3  fr = f0 + (1.0 - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+    vec3  key = vec3(1.00, 0.94, 0.84) * 3.4 * nl * sun;
+    vec3  col = key * (base * (1.0 - 0.75 * metal) + fr * min(spec, 6.0));
+
+    // the sky, which occlusion blocks; it never blocks the sun
+    vec3 amb = vec3(0.135, 0.17, 0.235) * (0.55 - 0.45 * n.y)
+             + u_fill * max(dot(n, normalize(vec3(u_fillDir, 0.25))), 0.0) * 0.9;
+    col += base * (1.0 - 0.6 * metal) * amb * ao;
+    vec3 fe = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
+    col += studio(reflect(-V, n), L, rough) * fe * ao * (0.45 + 0.55 * sun);
+    return col;
+  }
+
+  /* Filmic, then display gamma: hulls are lit in linear light. */
+  vec3 develop(vec3 c){
+    c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
+    return pow(clamp(c, 0.0, 1.0), vec3(0.4545));
   }`;
 
-const HULL_FS = `
+/* The view of a hull: heading about the plane's normal, then the tilt, which is
+   24 degrees everywhere but dev/viewer.html. x right, y DOWN the screen, z toward
+   the viewer. */
+const HULL_TURN = `
+  uniform float u_head;
+  uniform vec2  u_tilt;          // sine and cosine of the height it is seen from
+  vec3 turn(vec3 p){
+    float c = cos(u_head), s = sin(u_head);
+    return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  }
+  vec3 toView(vec3 p){ return vec3(p.x, p.y * u_tilt.x - p.z * u_tilt.y, p.y * u_tilt.y + p.z * u_tilt.x); }`;
+
+const HULL_VIEW = `
+  attribute vec3 a_pos;
+  attribute vec3 a_mat;      // material, plate tone, occlusion; or both packed, then u, v
+  float clear(){ return abs(a_mat.x - 12.0) < 0.5 || abs(a_mat.x - 34.0) < 0.5 ? 1.0 : 0.0; }   // exhaust, or glass
+${HULL_TURN}`;
+
+const HULL_VS = `${HULL_VIEW}
+  attribute vec3 a_nrm;
+  uniform vec2  u_center, u_res;
+  uniform float u_scale;
+  uniform vec3  u_accent;
+  uniform vec3  u_matBase[37];   // HULLS.MATERIALS, unpacked
+  uniform vec3  u_matKind[37];   // metalness, roughness, emission
+  uniform mat3  u_shadow;        // view space to the sun's, scaled to clip range
+  varying vec3  v_n, v_obj, v_objN, v_base, v_kind, v_sun, v_view;
+  varying vec3  v_mat;
+  varying float v_sheet;
+  void main(){
+    vec3 p = toView(turn(a_pos)), n = toView(turn(a_nrm));
+    float k = a_mat.x + 0.5, id = mod(k, 64.0);
+    int  m = int(id);
+    v_n = n; v_view = p; v_obj = a_pos; v_objN = a_nrm; v_mat = a_mat;
+    v_sheet = 0.0;
+    if (k > 64.0) {              // off a sheet: plating, nothing, or the trim
+      v_mat.x = floor(k / 64.0) / 63.0;                       // occlusion
+      v_sheet = id < 26.0 ? 1.0 : id < 30.0 || id > 34.0 ? 2.0 : 3.0;
+    }
+    v_base = u_matBase[m]; v_kind = u_matKind[m];
+    if (m == 35) v_kind.z *= 0.35 + 0.65 * v_mat.x;          // a room is dimmer in its corners
+    if (m == 10 || m == 11 || m == 12 || m == 23 || m == 27) v_base = u_accent * u_accent;   // livery, to linear
+    v_sun = u_shadow * (p + n * 0.012) * 0.5 + 0.5;
+
+    vec2 cc = (u_center + p.xy * u_scale) / u_res * 2.0 - 1.0;
+    gl_Position = vec4(cc.x, -cc.y, clamp(-p.z * 0.25, -0.99, 0.99), 1.0);
+  }`;
+
+const HULL_FS = `#extension GL_OES_standard_derivatives : enable
   precision highp float;
-  varying vec3  v_n;
-  varying float v_m, v_t;
-  varying vec3  v_world;
+  varying vec3  v_n, v_obj, v_objN, v_base, v_kind, v_sun, v_view;
+  varying vec3  v_mat;
+  varying float v_sheet;
   uniform vec2  u_light;
   uniform vec3  u_tint;
-  uniform vec3  u_accent;   // the family's livery, from HULLS.LIVERY
-  uniform float u_lit, u_sel, u_ghost;
+  uniform float u_lit, u_sel, u_ghost, u_scale, u_time;
+  uniform sampler2D u_shadowTex;
+  uniform float u_shadowPx;      // one shadow texel
+  uniform float u_shadowSpan;    // the part of the shadow map in use
+  uniform sampler2D u_plate, u_plateN, u_trim, u_trimN;   // drawn by dev/shipyard/sheets.py
+${HULL_LIGHT}
+${HULL_TURN}
+
+  float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+  float lit(vec2 texel, float z){
+    vec4 d = texture2D(u_shadowTex, (texel + 0.5) * u_shadowPx);
+    return step(dot(d, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)), z);
+  }
+
+  /* Sixteen taps, the outer ones weighted by how far into its texel the point
+     is, so an edge slides from texel to texel instead of stepping. */
+  float sunlight(float facing){
+    float z = v_sun.z + 0.003 + 0.010 * (1.0 - facing);      // grazing light needs more, or stripes
+    vec2 q = v_sun.xy * u_shadowSpan / u_shadowPx - 0.5, b = floor(q), f = q - b;
+    float s = 0.0;
+    for (int i = -1; i <= 2; i++) for (int j = -1; j <= 2; j++) {
+      float w = (i == -1 ? 1.0 - f.x : i == 2 ? f.x : 1.0) * (j == -1 ? 1.0 - f.y : j == 2 ? f.y : 1.0);
+      s += w * lit(b + vec2(float(i), float(j)), z);
+    }
+    return s / 9.0;
+  }
+
+  /* Tilt n by a texel of a normal map. There are no tangents in the mesh: which
+     way the sheet runs across the surface is read off the screen instead. */
+  vec3 dent(vec3 n, vec2 t){
+  #ifdef GL_OES_standard_derivatives
+    vec3 px = dFdx(v_view), py = dFdy(v_view);
+    vec2 ux = dFdx(v_mat.yz), uy = dFdy(v_mat.yz);
+    vec3 a = cross(py, n), b = cross(n, px);
+    vec3 T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y;
+    float k = max(dot(T, T), dot(B, B));
+    if (k > 0.0) n = normalize(n + (T * t.x + B * t.y) / sqrt(k) * sign(dot(cross(px, py), n)));
+  #endif
+    return n;
+  }
+
+  /* Plating, the tier below the geometry: courses of plates of uneven length,
+     each a shade and a polish of its own, with a fine seam between. Projected
+     along whichever axis the face points, and faded out while a plate is under a
+     few pixels. Quiet on purpose; loud plating is brickwork. */
+  float plating(vec2 uv, float per, float dark, inout float rough){
+    float px = u_scale / per;
+    float on = smoothstep(6.0, 18.0, px);
+    if (on <= 0.0) return 1.0;
+    uv *= per;
+    float row = floor(uv.y), len = 0.22 + 0.5 * hash2(vec2(row, 8.0));
+    uv.x = uv.x * len + hash2(vec2(row, 3.0)) * 7.0;
+    float h = hash2(vec2(floor(uv.x), row));
+    vec2  f = fract(uv), e = min(f, 1.0 - f) * vec2(px / len, px);
+    float seam = smoothstep(0.3, 1.3, min(e.x, e.y));
+    rough = clamp(rough + (h - 0.5) * 0.16 * on, 0.08, 1.0);
+    return mix(1.0, (0.92 + 0.16 * h) * mix(dark, 1.0, seam), on);
+  }
 
   void main(){
+    float m = v_mat.x;
     vec3 n = normalize(v_n);
-    vec3 L = normalize(vec3(u_light, 0.42));
-    float m = v_m;
-
-    /* The same palette dev/bake.js bakes, so near and far hulls agree.
-       0 hull · 1 panel · 2 strut · 3 fitting · 4 window · 5 dish
-       6 solar · 7 radiator · 8 nozzle throat · 9 radiator tube */
-    float alb = 0.86; vec3 hue = vec3(1.0); float emit = 0.0; float gloss = 0.25;
-    if (m > 0.5 && m < 1.5) { alb = 0.50; }
-    else if (m > 1.5 && m < 2.5) { alb = 0.68; gloss = 0.45; }
-    else if (m > 2.5 && m < 3.5) { alb = 1.00; gloss = 0.60; }
-    else if (m > 3.5 && m < 4.5) { alb = 0.30; hue = vec3(1.00, 0.84, 0.55); emit = 1.0; }
-    else if (m > 4.5 && m < 5.5) { alb = 0.80; gloss = 0.10; }
-    else if (m > 5.5 && m < 6.5) { alb = 0.12; hue = vec3(0.30, 0.36, 0.78); gloss = 0.7; }
-    else if (m > 6.5 && m < 7.5) { alb = 0.95; gloss = 0.05; }
-    else if (m > 7.5 && m < 8.5) { alb = 0.20; hue = vec3(1.00, 0.58, 0.22); emit = 1.0; }
-    else if (m > 8.5 && m < 9.5)  { alb = 0.62; hue = vec3(1.00, 0.58, 0.22); emit = 0.10; }
-    /* Livery. A painted band, so it is lit like paint and not like a lamp —
-       the whole point is that it is quieter than the shape it sits on. */
-    else if (m > 9.5 && m < 10.5) { alb = 0.72; hue = u_accent; }
-    else if (m > 10.5 && m < 11.5){ alb = 0.20; hue = u_accent; emit = 1.0; }
-    /* PLUME, and note the explicit bound. This used to be a bare else, which
-       material 0, plain HULL, reaches — because it fails every test above:
-       it is not > 0.5. Every hull triangle in the fleet was therefore being
-       drawn as translucent additive exhaust, which is why the ships went
-       see-through. A default branch in a chain that tests for exact ids is a
-       trap; the ids have to be closed at both ends. */
-    else if (m > 11.5) {
-      /* Emissive, and it never takes light — nothing shades exhaust. v_t
-         carries the ramp along its length, in the slot the plate tone uses,
-         because a plume has no plating to vary. Alpha rides the same ramp so
-         it dissolves into the sky instead of ending. */
-      float f = clamp(v_t, 0.0, 1.0);
-      gl_FragColor = vec4(u_accent * f * 1.35 * u_lit * u_ghost, f * 0.72 * u_ghost);
+    if (v_sheet < 0.5 && m > 11.5 && m < 12.5) {
+      /* Exhaust. Nothing shades it; it is brightest where you look through the
+         most of it, which is the middle, and gone by the end of its ramp. */
+      if (n.z <= 0.0) discard;                 // the far side, seen through the near
+      float f = clamp(v_mat.y, 0.0, 1.0) * smoothstep(0.0, 0.85, n.z);
+      f *= 0.90 + 0.10 * sin(u_time * 31.0 + v_obj.x * 40.0);
+      vec3 c = mix(v_base, vec3(1.0), f * f * 0.7);
+      gl_FragColor = vec4(develop(c * 1.6) * u_lit * u_ghost, f * 0.85 * u_lit * u_ghost);
+      return;
+    }
+    if (v_sheet < 0.5 && m > 33.5) {
+      /* A window pane: nothing but what it reflects, over what is behind it. */
+      if (n.z <= 0.0) discard;
+      vec3  r = hullLight(v_base, v_kind.x, v_kind.y, n, normalize(vec3(u_light, 0.42)), 1.0, 1.0);
+      float a = clamp(0.07 + 1.6 * max(r.r, max(r.g, r.b)), 0.0, 0.92);
+      gl_FragColor = vec4(develop(r / a) * u_lit * u_ghost, a * u_ghost);
       return;
     }
 
-    /* Per-plate tonal variation, computed PER TRIANGLE on the CPU with the
-       baker's own hash and interpolated flat across the face. Hashing the
-       fragment's position instead — which is what this did first — gives a
-       different value at every pixel, so at any real zoom the hull came out
-       covered in grain rather than plating. A plate is flat; its tone has to
-       be flat with it. */
-    /* Halved against the baked path on purpose. The same +/-12% swing that
-       reads as quiet plating under the baker's shading is loud here, because
-       this pass has no environment term to sit it against — on a big flat
-       face like the ring's it came out as a chequerboard. */
-    alb *= mix(1.0, v_t, 0.28);
+    vec3  base = v_base * mix(vec3(1.0), u_tint * 1.25, 0.40);
+    float metal = v_kind.x, rough = v_kind.y, emit = v_kind.z;
+    float ao = clamp(v_mat.z * 1.25, 0.08, 1.0);
+    vec3  glow = v_base * emit;
+    bool  sheet = v_sheet > 0.5;
+    if (sheet) {
+      ao = v_mat.x;
+      vec4 c = vec4(1.0, 1.0, 1.0, 0.5), d = vec4(0.5, 0.5, 1.0, 1.0);
+      if (v_sheet < 1.5) {
+        c = texture2D(u_plate, v_mat.yz); d = texture2D(u_plateN, v_mat.yz);
+        c.rgb *= 0.90 + 0.16 * texture2D(u_plate, v_mat.yz * 0.13 + 0.37).a;    // no two plates alike
+      } else if (v_sheet > 2.5) { c = texture2D(u_trim, v_mat.yz); d = texture2D(u_trimN, v_mat.yz); }
+      base *= c.rgb * c.rgb;
+      rough = clamp(rough + (c.a - 0.5) * 0.5, 0.12, 1.0);
+      n = dent(n, (d.rg * 2.0 - 1.0) * 1.2);
+      ao *= d.b;
+    } else base *= mix(1.0, v_mat.y, 0.7);
 
-    float dif = max(dot(n, L), 0.0);
-    float amb = 0.26 + 0.10 * n.z;
-    float v   = alb * (amb + 0.98 * dif);
+    vec3 an = abs(v_objN);
+    vec2 uv = an.z > an.x && an.z > an.y ? v_obj.xy : an.y > an.x ? v_obj.xz : v_obj.yz;
+    if (emit <= 0.0 && !sheet) {
+      if (m > 5.5 && m < 6.5) {
+        // photovoltaic: fine cells with silver fingers between them
+        vec2 e = abs(fract(uv * 34.0) - 0.5);
+        float on = smoothstep(4.0, 12.0, u_scale / 34.0);
+        base = mix(base, vec3(0.10, 0.12, 0.17), on * smoothstep(0.43, 0.48, max(e.x, e.y)));
+      } else if (m > 12.5) {
+        // blanket: crinkled, so the highlight breaks into glints
+        vec2 q = uv * 60.0;
+        float a = hash2(floor(q)), b = hash2(floor(q.yx * 0.7 + 9.0));
+        n = normalize(n + (vec3(a, b, 0.5) - 0.5) * 0.55 * smoothstep(1.5, 5.0, u_scale / 60.0));
+      } else {
+        base *= plating(uv, 9.0, 0.60, rough) * plating(uv + 3.7, 38.0, 0.82, rough);
+      }
+    }
 
-    /* A tight specular, which is most of what says metal. */
-    vec3  V = vec3(0.0, 0.0, 1.0);
-    vec3  H = normalize(L + V);
-    /* Narrow, and weak. A broad specular on the large flat faces this fleet
-       is made of takes an entire panel to the ceiling at once, and everything
-       painted on it — plating, panel lines — disappears into the white. */
-    v += gloss * pow(max(dot(n, H), 0.0), 64.0) * 0.55;
-
-    vec3 col = mix(vec3(v), v * u_tint, 0.45);
-    if (hue.r + hue.g + hue.b < 2.99) col = mix(col, v * hue * 1.9, 0.85);
-    col += hue * emit * (0.55 + 0.45 * u_lit);
-    col *= u_lit;
-    col += vec3(0.22, 0.74, 0.97) * u_sel * 0.16 * (1.0 - 0.55 * dif);
+    vec3  L = normalize(vec3(u_light, 0.42));
+    float sun = sunlight(max(dot(n, L), 0.0));
+    vec3  col = hullLight(base, metal, rough, n, L, ao, sun);
+    col += glow;
+    col = develop(col) * u_lit;
+    col += vec3(0.22, 0.74, 0.97) * u_sel * 0.10 * (1.0 - n.z);   // selection rims the hull
     gl_FragColor = vec4(col * u_ghost, u_ghost);
+  }`;
+
+/* The same hull seen from the sun, depth only, packed into RGBA because WebGL1
+   promises no depth textures. */
+const SHADOW_VS = `${HULL_VIEW}
+  uniform mat3 u_shadow;
+  varying float v_depth;
+  varying float v_skip;
+  void main(){
+    vec3 q = u_shadow * toView(turn(a_pos));
+    v_depth = q.z * 0.5 + 0.5;
+    v_skip = clear();          // casts nothing
+    gl_Position = vec4(q.xy, -q.z, 1.0);
+  }`;
+
+const SHADOW_FS = `
+  precision highp float;
+  varying float v_depth;
+  varying float v_skip;
+  void main(){
+    if (v_skip > 0.5) discard;
+    vec4 e = fract(min(v_depth, 0.9999) * vec4(1.0, 255.0, 65025.0, 16581375.0));
+    gl_FragColor = e - e.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0);
   }`;
 
 const FS = `
@@ -3169,13 +3987,41 @@ const FS = `
   varying vec2  v_uv;
   uniform vec2  u_light;
   uniform vec3  u_tint;
-  uniform float u_kind, u_spin, u_lit, u_seed, u_sel, u_ghost, u_focusAlpha;
+  uniform float u_kind, u_lit, u_seed, u_sel, u_ghost, u_focusAlpha;
   uniform float u_style;    // SURFACE_ID from fleet.js
   uniform float u_atmo;     // 0 = airless, 1 = thick atmosphere
   uniform float u_detail;   // screen coverage 0..1 — more surface detail up close
   uniform float u_arch;     // station archetype, ARCH_ID from fleet.js
   uniform float u_craft;    // craft hull, CRAFT_ID from fleet.js
   uniform float u_angle;    // heading, from the body's own velocity
+
+  /* The body's own frame, spin included: rows are the direction of longitude
+     90 east, the north pole, and longitude 0. View space is x right, y DOWN,
+     z toward the viewer, so this is also where the flip to north-up happens. */
+  uniform mat3  u_body;
+
+  /* ── surface maps ────────────────────────────────────────────────────────
+     Worlds somebody has photographed wear the photograph (src/maps/, listed in
+     fleet.js MAPS). The procedural surfaces below are the fallback, the only
+     answer for a host with a name of its own, and the fine detail a 2048px map
+     runs out of when a body fills the screen. */
+  uniform float u_map;      // 0 = no map, or not loaded yet
+  uniform float u_aux;      // 1 = u_mapAux holds lights / cloud / water
+  uniform float u_bump;     // how much of the map's shading to believe as relief
+  uniform float u_cloud;    // cloud deck drift, in turns
+  uniform sampler2D u_mapTex, u_mapAux;
+  uniform vec2  u_ring;     // inner and outer radius in body radii; 0 = no ring
+  uniform sampler2D u_ringTex;
+
+  /* The longitude seam. fract() jumps from 1 to 0 there, the GPU reads that
+     jump as extreme minification and samples the smallest mip, which draws a
+     one-pixel meridian down the planet. So read twice with the jump on opposite
+     sides of the world and keep whichever is far from its own. */
+  vec4 globe(sampler2D s, vec2 uv){
+    float a = fract(uv.x), b = fract(uv.x + 0.5) - 0.5;
+    return mix(texture2D(s, vec2(b, uv.y)), texture2D(s, vec2(a, uv.y)),
+               step(0.25, a) * step(a, 0.75));
+  }
 
   /* ── the baked hull atlas ────────────────────────────────────────────────
      Stations and craft are rendered from sprites baked by dev/bake.js out of
@@ -3185,13 +4031,9 @@ const FS = `
      nothing until its textures land is worse than one that draws a simpler
      glyph and sharpens.
 
-     Albedo carries four channels, not a picture: R albedo, G ambient
-     occlusion, B accent id, A coverage. The shape lives in the NORMAL map,
-     in view space, which is what lets the chart's own sun light a hull — bake
-     a lit sprite and every station is lit from the same direction forever,
-     which reads as a sticker the moment two of them sit either side of the
-     star. */
-  uniform vec3  u_accent;   // the family's livery, from HULLS.LIVERY
+     It is not a picture of a lit ship. One sheet is base colour, the other the
+     view-space normal, so the chart's own sun lights every hull; bake a lit
+     sprite and two stations either side of the star are lit from the same way. */
   uniform sampler2D u_alb, u_nrm;
   uniform vec4  u_cell;     // xy = cell origin in uv, zw = cell size in uv
   uniform float u_hull;     // 0 = atlas not ready for this body, use the SDF
@@ -3200,6 +4042,8 @@ const FS = `
      same value — the glyph branches need it to know how big a screen pixel is
      in UV units, for antialiasing. */
   uniform float u_radius;
+
+${HULL_LIGHT}
 
   float sdBox(vec2 p, vec2 b){ vec2 q = abs(p) - b;
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
@@ -3363,7 +4207,9 @@ const FS = `
     float r = sqrt(rr);
     float z = sqrt(max(0.0, 1.0 - rr));
     vec3  N = vec3(v_uv.x, v_uv.y, z);
-    vec3  L = normalize(vec3(u_light, 0.10));
+    /* Leaning toward the viewer, so a world shows more day than night. Edge-on
+       light put exactly half of every surface in the dark. */
+    vec3  L = normalize(vec3(u_light, 0.34));
 
     /* ── hulls, from the atlas ─────────────────────────────────────────
        Everything a station or craft needs is in two texture reads. Craft are
@@ -3378,44 +4224,20 @@ const FS = `
       if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) discard;
       vec2 uv = u_cell.xy + q * u_cell.zw;
 
+      /* Colour and coverage in one sheet; view-space normal, occlusion and
+         emission in the other. Same lighting as the live mesh, less its shadows. */
       vec4 A = texture2D(u_alb, uv);
       float cov = A.a;
       if (cov <= 0.02) discard;
-      vec4 Nt = texture2D(u_nrm, uv);
-      vec3 n  = normalize(Nt.xyz * 2.0 - 1.0);
-
-      /* The chart's own sun, leaning a little toward the viewer so a hull is
-         never completely flat-on to its own light. */
-      vec3  L   = normalize(vec3(u_light, 0.42));
-      float dif = max(0.0, dot(n, L));
-      float ao  = A.g;
-      /* AO multiplies the AMBIENT, never the key. Occlusion blocks the sky; it
-         does not block the sun, and applying it to everything is the usual way
-         baked AO ends up looking like dirt. */
-      float v = A.r * (0.30 * ao + 1.20 * dif * (0.35 + 0.65 * ao));
-
-      /* Neutral, then tinted by the body — the atlas is baked colourless so
-         the fleet keeps one palette and a hull belongs to its world. */
-      vec3 col = mix(vec3(v), v * u_tint, 0.45);
-
-      /* Accent ids: a hue a material carries whether or not it emits. Windows
-         and exhaust glow; solar cells only tint. */
-      float acc = floor(A.b * 255.0 / 24.0 + 0.5);
-      vec3  hue = vec3(1.0);
-      if (acc > 0.5 && acc < 1.5) hue = vec3(1.00, 0.84, 0.55);   // window
-      else if (acc > 1.5 && acc < 2.5) hue = vec3(1.00, 0.58, 0.22); // hot metal
-      else if (acc > 4.5 && acc < 5.5) hue = vec3(0.30, 0.36, 0.78); // solar
-      else if (acc > 5.5) hue = u_accent;                            // livery
-      if (acc > 0.5) col = mix(col, v * hue * 1.9, 0.85);
-      col += hue * Nt.a * (0.55 + 0.45 * u_lit);                   // emissive
-
-      col *= u_lit;
-      /* Selection has to be far gentler here than on the glyphs. The same
-         0.55 flood was tuned against a silhouette a few pixels across; on a
-         hull that fills the screen it washed the entire sprite cyan and threw
-         away every bit of the shading. Lift the unlit side rather than the
-         whole thing, so selection reads as a light on the ship. */
-      col += vec3(0.22, 0.74, 0.97) * u_sel * 0.16 * (1.0 - 0.55 * dif);
+      vec4  Nt = texture2D(u_nrm, uv);
+      vec3  n  = vec3(Nt.xy * 2.0 - 1.0, 0.0);
+      n.z = sqrt(max(0.02, 1.0 - dot(n.xy, n.xy)));
+      vec3  base = A.rgb * A.rgb;
+      vec3  L    = normalize(vec3(u_light, 0.42));
+      vec3  col  = hullLight(base * mix(vec3(1.0), u_tint * 1.25, 0.40), 0.55, 0.45,
+                             normalize(n), L, Nt.b, 1.0);
+      col = develop(col + base * Nt.a * 2.0) * u_lit;
+      col += vec3(0.22, 0.74, 0.97) * u_sel * 0.10 * (1.0 - n.z);
       gl_FragColor = vec4(col * u_ghost, cov * u_ghost);
       return;
     }
@@ -3615,25 +4437,46 @@ const FS = `
 
     /* stars — emissive, no terminator */
     if (u_kind < 0.5) {
+      if (u_map > 0.5) {
+        /* A photosphere: granulation from the map, darkened toward the limb as
+           a ball of gas is, with the corona outside it. It never takes light,
+           and never shows a terminator. */
+        const float DISC = 0.66;
+        float q = r / DISC;
+        float corona = pow(clamp((1.0 - r) / (1.0 - DISC), 0.0, 1.0), 2.4);
+        vec3  halo = mix(u_tint, vec3(1.0, 0.93, 0.80), corona);
+        float edge = 1.0 - smoothstep(0.985, 1.0 + 1.5 / max(u_radius, 1.0), q);
+        float mu = sqrt(max(0.0, 1.0 - q * q));
+        vec3  d  = u_body * vec3(v_uv / DISC, mu);
+        vec2  uv = vec2(atan(d.x, d.z) / 6.2831853 + 0.5,
+                        0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.1415927);
+        vec3  g  = globe(u_mapTex, uv).rgb;
+        // two decks sliding past each other, so the surface churns in place
+        g = mix(g, globe(u_mapTex, uv + vec2(0.37 + u_cloud * 3.0, 0.0)).rgb, 0.5);
+        float heat = dot(g, vec3(0.45, 0.40, 0.15));
+        vec3  sun  = mix(vec3(0.98, 0.55, 0.18), vec3(1.0, 0.93, 0.74), heat);
+        sun = mix(vec3(0.93, 0.42, 0.10), sun, 0.25 + 0.75 * mu) * (0.80 + 0.28 * mu);
+        gl_FragColor = vec4(mix(halo, sun, edge),
+                            max(edge, corona * 0.55) * u_focusAlpha);
+        return;
+      }
       float core = smoothstep(1.0, 0.0, r);
       vec3  c = mix(u_tint, vec3(1.0), pow(core, 2.6));
       gl_FragColor = vec4(c, min(1.0, pow(core, 1.35) * 1.7) * u_focusAlpha);
       return;
     }
 
-    float lon = atan(N.x, N.z) + u_spin;
-    float lat = asin(clamp(N.y, -1.0, 1.0));
-    vec2  uv  = vec2(lon, lat);
+    /* The surface point as a direction in the body's own frame. Everything
+       below, painted or photographed, is addressed through this, so a tilted
+       pole tilts the bands, the craters and the coastlines together. */
+    vec3  dir = u_body * N;
+    float lon = atan(dir.x, dir.z);
+    float lat = asin(clamp(dir.y, -1.0, 1.0));
     float sd  = u_seed;
     vec3  surf;
     float rough = 1.0;      // how hard the terminator falls
     float gloss = 0.0;      // specular strength
-
-    /* The same point as uv, but as a direction in the body's own frame —
-       spun about the pole rather than slid along a texture axis. This is what
-       the 3D crater field is sampled with. */
-    float cs = cos(u_spin), sn = sin(u_spin);
-    vec3  dir = vec3(N.x * cs + N.z * sn, N.y, N.z * cs - N.x * sn);
+    float cityl = 0.0;      // lights on the night side, terra's map only
 
     /* Surface relief, in body space, accumulated by whichever branch runs. It
        becomes a normal at the end — that is the whole point of computing a
@@ -3661,12 +4504,66 @@ const FS = `
     vec4  terr = vec4(0.0);
     if (u_kind > 0.5 && u_kind < 1.5) {
       terr = vec4(0.0);                       // gas giants get theirs from bands
-    } else if (u_kind < 4.5) {
+    } else if (u_kind < 4.5 && u_map < 0.5) {
       terr = terrain3(dir, 3.4, sd, tOct);
     }
     float tval = terr.x;                      // 0..1-ish, for albedo
 
-    if (u_kind < 1.5) {
+    if (u_map > 0.5) {
+      vec2 uv = vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927);
+      surf = globe(u_mapTex, uv).rgb;
+      rough = u_kind < 1.5 ? 0.55 : 1.0;
+      if (u_kind < 1.5) surf *= 0.84;        // published near white; leave headroom
+
+      /* Relief. The map is a photograph, so its brightness already carries the
+         terrain; reading its slope as a height makes that terrain answer THIS
+         chart's sun instead of the one it was photographed under. */
+      vec3 east  = normalize(vec3(dir.z, 0.0, -dir.x) + vec3(1e-5, 0.0, 0.0));
+      vec3 north = cross(dir, east);
+      if (u_bump > 0.0) {
+        const vec3 LUM = vec3(0.30, 0.59, 0.11);
+        vec2 e = vec2(1.0 / 1024.0, 1.0 / 512.0);
+        float here = dot(surf, LUM);
+        float de = dot(globe(u_mapTex, uv + vec2(e.x, 0.0)).rgb, LUM) - here;
+        float dn = dot(globe(u_mapTex, uv - vec2(0.0, e.y)).rgb, LUM) - here;
+        relief = (east * de + north * dn) * 90.0;
+        bump = u_bump;
+      }
+
+      /* Past the map's own resolution, carry on with invented detail finer than
+         anything it holds: grit on rock, filaments along a gas giant's bands. */
+      float near = smoothstep(0.18, 0.75, u_detail);
+      if (near > 0.0) {
+        if (u_kind < 1.5) {
+          surf *= 1.0 + near * 0.16 * (fbm(vec2(lon * 9.0 + sd, lat * 95.0)) - 0.5);
+        } else if (u_bump > 0.0) {
+          /* Low over a world, with a station framed, one texel of the map covers
+             a patch of screen. Its slope is then only the shape of the filter, so
+             let it go and shade ground finer than the map instead: the same grit
+             at a higher pitch, and dimmed, because it is the backdrop now. */
+          float low = smoothstep(4.0, 16.0, u_radius * 6.2831853 / 2048.0);
+          vec4 grit = terrain3(dir, low > 0.5 ? 330.0 : 46.0, sd, 2.0);
+          float seen = low > 0.5 ? smoothstep(0.5, 1.0, low) : near * (1.0 - smoothstep(0.0, 0.5, low));
+          surf  *= 1.0 + seen * 0.20 * (grit.x - 0.5);
+          surf  *= 1.0 - 0.62 * low;
+          relief = relief * (1.0 - 0.9 * low) + grit.yzw * seen * (low > 0.5 ? 0.065 : 0.55);
+        }
+      }
+      terr = vec4(0.0);
+
+      if (u_aux > 0.5) {
+        vec3  aux   = globe(u_mapAux, uv).rgb;
+        float cloud = globe(u_mapAux, uv + vec2(u_cloud, 0.0)).g;
+        cloud = smoothstep(0.10, 0.85, cloud);
+        // the day map's sea is a poster blue; from orbit it is nearly black
+        surf  = mix(surf, surf * vec3(0.42, 0.46, 0.50), aux.b);
+        surf  = mix(surf, vec3(0.95, 0.96, 0.98), cloud * 0.88);
+        gloss = aux.b * (1.0 - cloud) * 0.60;
+        bump *= (1.0 - aux.b) * (1.0 - cloud);
+        cityl = aux.r * (1.0 - cloud * 0.75);
+      }
+      if (u_style > 1.5 && u_style < 2.5) gloss = 0.16;       // ice
+    } else if (u_kind < 1.5) {
       /* ── gas giant ── bands from latitude, curdled by domain warping, with
          vortex chains riding the shear lines rather than one stamped oval */
       /* What makes a gas giant read is SHEAR, not stripes. Neighbouring bands
@@ -3857,14 +4754,12 @@ const FS = `
        texture. Tilting the normal gives every pit a lit wall and a shadowed
        one, and the sense of a solid comes free from the lighting already here.
 
-       The gradient arrives in body space, so it is spun back into view space
+       The gradient arrives in body space, so it is turned back into view space
        before use, and its radial component is projected out — only the part
        along the surface can tilt a normal. */
     vec3 total = relief * bump + terr.yzw * 0.62;
     if (dot(total, total) > 0.0) {
-      vec3 gv = vec3(total.x * cs - total.z * sn,
-                     total.y,
-                     total.x * sn + total.z * cs);
+      vec3 gv = total * u_body;      // a rotation, so this is its inverse
       gv -= N * dot(gv, N);
       /* Fade the perturbation out at the limb. There the true normal is nearly
          edge-on and a tilt of any size flips it through the silhouette, which
@@ -3881,6 +4776,18 @@ const FS = `
     float diff = max(ndl, 0.0);
     float term = smoothstep(0.0, 0.30 * rough, diff);
 
+    /* A ring's shadow. Walk from the surface toward the sun; if that crosses
+       the ring plane between the ring's edges, the ring's own opacity there is
+       how much sun is lost, so the gaps show up as bright lines. */
+    if (u_ring.y > 0.0) {
+      vec3  pole = vec3(0.0, 1.0, 0.0) * u_body;
+      vec3  flat_ = normalize(vec3(v_uv, z));
+      float k = -dot(flat_, pole) / dot(L, pole);
+      float q = (length(flat_ + L * k) - u_ring.x) / (u_ring.y - u_ring.x);
+      if (k > 0.0 && q > 0.0 && q < 1.0)
+        term *= 1.0 - 0.80 * texture2D(u_ringTex, vec2(q, 0.5)).a;
+    }
+
     /* AMBIENT MUST NOT CARRY PAINTED RELIEF.
        Much of what is in surf is not albedo at all — the crater passes above
        write their shading into it (that is what PAINT means), because a bowl
@@ -3895,7 +4802,11 @@ const FS = `
     vec3  night = mix(surf, u_tint * 0.85, 0.72);
     vec3  col   = surf * term * 1.04 + night * 0.10;
 
-    /* specular — only ice gets a highlight */
+    /* Cities, on the side that needs them. They go through u_lit with the rest
+       of the body further down: when a host is dark, so are its cities. */
+    col += vec3(1.00, 0.76, 0.42) * cityl * (1.0 - smoothstep(-0.10, 0.12, ndl)) * 1.25;
+
+    /* specular — only ice and open water get a highlight */
     if (gloss > 0.0) {
       vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
       col += vec3(0.85, 0.93, 1.0) * pow(max(dot(N, H), 0.0), 42.0) * gloss * term;
@@ -3910,7 +4821,8 @@ const FS = `
          hairline at the very edge; 1.7 lets the haze reach into the disc the
          way it actually does, and the ground fades into it near the edge. */
       float air  = pow(1.0 - z, 1.7);
-      vec3  sky  = mix(vec3(0.42, 0.60, 0.95), u_tint, 0.30);
+      // a gas giant's haze is its own cloud, not blue sky
+      vec3  sky  = mix(vec3(0.42, 0.60, 0.95), u_tint, u_kind < 1.5 ? 0.88 : 0.30);
       vec3  warm = vec3(1.00, 0.68, 0.40);   // gold, not rust
 
       /* Sunset. Light reaching the terminator has taken the longest path
@@ -3940,10 +4852,60 @@ const FS = `
 
     if (u_sel > 0.01) {
       float rim = smoothstep(0.86, 1.0, r);
-      col += vec3(0.22, 0.74, 0.97) * rim * u_sel * 0.85;
+      /* Loud on a speck, gone on a framed world: by then the reticle marks it,
+         and a wide cyan rim only hides the thing you asked to look at. */
+      col += vec3(0.22, 0.74, 0.97) * rim * u_sel * 0.85
+             * (1.0 - smoothstep(0.03, 0.16, u_detail));
     }
 
     gl_FragColor = vec4(col, smoothstep(1.0, 0.982, r) * u_focusAlpha);
+  }`;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THE RINGS — a flat annulus in the planet's equatorial plane.
+
+   Drawn twice, the far half before its planet and the near half after, which
+   is the whole of the occlusion. Colour and opacity come from a strip read
+   along the radius, so a photographed ring and one described as a few bands in
+   fleet.js are the same thing by the time they get here.
+   ───────────────────────────────────────────────────────────────────────── */
+
+const RING_VS = `
+  attribute vec2 a_quad;
+  uniform vec2  u_center, u_res, u_ring;
+  uniform float u_radius;
+  varying vec2  v_uv;
+  void main(){
+    v_uv = a_quad * u_ring.y;
+    vec2 c = ((u_center + v_uv * u_radius) / u_res) * 2.0 - 1.0;
+    gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+  }`;
+
+const RING_FS = `
+  precision highp float;
+  varying vec2  v_uv;
+  uniform vec2  u_ring, u_light;
+  uniform vec3  u_pole;       // ring normal in view space
+  uniform float u_half;       // +1 near half, -1 far half
+  uniform float u_lit, u_alpha;
+  uniform sampler2D u_ringTex;
+
+  void main(){
+    /* Orthographic, so the depth of the ring plane under this pixel is one
+       division. The sign of that depth is which half we are on. */
+    float z = -dot(v_uv, u_pole.xy) / u_pole.z;
+    if (z * u_half < 0.0) discard;
+    vec3  X = vec3(v_uv, z);
+    float q = (length(X) - u_ring.x) / (u_ring.y - u_ring.x);
+    if (q < 0.0 || q > 1.0) discard;
+    vec4 c = texture2D(u_ringTex, vec2(q, 0.5));
+
+    /* The planet's shadow is a cylinder behind it, with a slightly soft edge. */
+    vec3  L = normalize(vec3(u_light, 0.34));
+    float along = dot(X, L);
+    float shade = along < 0.0 ? smoothstep(0.96, 1.03, length(X - L * along)) : 1.0;
+
+    gl_FragColor = vec4(c.rgb * (0.05 + 0.95 * shade) * u_lit, c.a * u_alpha);
   }`;
 </script>
 
@@ -4124,10 +5086,15 @@ const FS = `
         // from drawing entirely) — "focus this object" has to actually go there.
         const availW = W - EDGE * 2 - LEADER_RUN - rw;
         const availH = H - EDGE * 2;
-        const bodyR = b.scr.r || 0.5;
-        const maxR = Math.max(12, Math.min(availW, availH) * 0.42);
-        if (bodyR > maxR) cam.tz = Math.max(22, cam.tz * (maxR / bodyR));
-        else if (bodyR < 7) cam.tz = Math.min(MAX_ZOOM, cam.tz * (11 / Math.max(0.2, bodyR)));
+        /* From the body's own size, not b.scr.r: that has a floor under it for
+           drawing, and dividing by the floor stopped the camera far short. */
+        const bodyR = b.rad * cam.zoom / 100;
+        const maxR = Math.max(26, Math.min(availW, availH) * 0.42);
+        const goTo = r => { cam.tz = Math.min(MAX_ZOOM, Math.max(22, r * 100 / b.rad)); };
+        if (bodyR > maxR) goTo(maxR);
+        // a hull is worth filling the space with; a small world keeps its neighbours
+        else if (hullOf(b)) { if (bodyR < 40) goTo(Math.min(maxR, b.station ? 90 : 80)); }
+        else if (bodyR < 7) goTo(26);
       }
     }
   }
@@ -4320,9 +5287,10 @@ const FS = `
   gl.vertexAttribPointer(aQuad, 2, gl.FLOAT, false, 0, 0);
 
   const U = {};
-  ["u_center","u_res","u_radius","u_light","u_tint","u_kind","u_spin","u_lit",
+  ["u_center","u_res","u_radius","u_light","u_tint","u_kind","u_body","u_lit",
      "u_seed","u_sel","u_ghost","u_focusAlpha","u_style","u_atmo","u_detail","u_arch","u_craft","u_angle",
-     "u_alb","u_nrm","u_cell","u_hull","u_accent"]
+     "u_alb","u_nrm","u_cell","u_hull","u_fill","u_fillDir",
+     "u_map","u_aux","u_bump","u_cloud","u_mapTex","u_mapAux","u_ring","u_ringTex"]
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
 
   gl.enable(gl.BLEND);
@@ -4342,7 +5310,7 @@ const FS = `
   const atlas = { ready: false, alb: null, nrm: null, cells: null };
 
   /* A device that cannot hold the sheet gets the glyphs instead. The atlas is
-     2816px on its long side and the WebGL floor is 2048 — plenty of older
+     3072px on its long side and the WebGL floor is 2048 — plenty of older
      mobile GPUs stop there, and binding an oversized texture does not fail
      loudly, it silently samples black. Checking costs one call at startup. */
   const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -4358,7 +5326,6 @@ const FS = `
       ((byFam[c.f] ||= [])[c.v] ||= [])[c.h] = c;
     }
     atlas.cells = byFam;
-    atlas.craft = new Set(HULL_ATLAS.craft);
 
     const tex = (img) => {
       const t = gl.createTexture();
@@ -4399,169 +5366,227 @@ const FS = `
   }
 
   /* ═══════════════════════════════════════════════════════════════════
+     WORLDS — surface maps, pole axes and rings
+
+     Maps come in two sizes and are fetched when a body is big enough to show
+     one, never up front: 512px the first time it is more than a few pixels
+     across, 2048px once it is framed. Until then, and for good if a file never
+     arrives, u_map stays 0 and the body keeps its procedural surface.
+     ═══════════════════════════════════════════════════════════════════ */
+
+  const MAP_LO_PX = 4, MAP_HI_PX = 90;       // device pixels of radius
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  const mapFiles = new Map();                // file -> texture, or null while absent
+
+  function worldTexture(source, repeat) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    source();
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // the poles and the limb squeeze a map hard in one direction only
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0);
+    return tex;
+  }
+
+  /* The texture if it is here, else null and a request for it. Both page depths
+     are tried, as the hull atlas does. decode() keeps the JPEG-sized work off
+     the frame that uploads it. */
+  function mapFile(file, repeat) {
+    if (mapFiles.has(file)) return mapFiles.get(file);
+    mapFiles.set(file, null);
+    const fetchFrom = (dir) => {
+      const img = new Image();
+      img.src = dir + "maps/" + file;
+      return img.decode().then(() => img);
+    };
+    fetchFrom("").catch(() => fetchFrom("src/")).then(img => {
+      mapFiles.set(file, worldTexture(() => gl.texImage2D(
+        gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img), repeat));
+    }).catch(() => { /* keep the procedural surface */ });
+    return null;
+  }
+
+  function mapOf(b, px, suffix = "") {
+    if (!b.map || px < MAP_LO_PX) return null;
+    const hi = px > MAP_HI_PX ? mapFile(b.map + suffix + ".webp", true) : null;
+    return hi || mapFile(b.map + suffix + "-lo.webp", true);
+  }
+
+  /* A ring's radial strip: the photograph, or the bands painted into a row of
+     texels. Same texture either way, so there is one ring shader. */
+  function ringStrip(rs) {
+    if (rs.strip) return mapFile(rs.strip, false);
+    if (!rs.tex) {
+      const N = 1024, px = new Uint8Array(N * 4);
+      for (let i = 0; i < N; i++) {
+        const at = rs.from + (rs.to - rs.from) * (i + 0.5) / N;
+        const band = rs.bands.find(x => at >= x.from && at <= x.to);
+        if (!band) continue;
+        px.set(band.tint.split(",").map(Number), i * 4);
+        px[i * 4 + 3] = band.alpha * 255;
+      }
+      rs.tex = worldTexture(() => gl.texImage2D(
+        gl.TEXTURE_2D, 0, gl.RGBA, N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px), false);
+    }
+    return rs.tex;
+  }
+
+  /* View space has y pointing DOWN. The orbital plane's own normal, in it, is
+     (0, -COS, TILT); a pole starts there and leans by its axial tilt. */
+  const VIEW_COS = Math.sqrt(1 - TILT * TILT);
+  for (const b of bodies) {
+    const [tilt, bearing] = (b.axis || [0, 0]).map(d => d * Math.PI / 180);
+    const c = Math.cos(tilt), s = Math.sin(tilt);
+    const px = Math.cos(bearing) * s, py = Math.sin(bearing) * s;
+    const P = b.pole = [px, py * TILT - c * VIEW_COS, py * VIEW_COS + c * TILT];
+    // longitude 0 starts out facing us, unless the pole itself is what faces us
+    const ref = Math.abs(P[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1];
+    const k = ref[0] * P[0] + ref[1] * P[1] + ref[2] * P[2];
+    let Z = ref.map((v, i) => v - P[i] * k);
+    const l = Math.hypot(...Z); Z = Z.map(v => v / l);
+    // east = pole x Z, with the sign y-down costs a cross product
+    const X = [Z[1] * P[2] - Z[2] * P[1], Z[2] * P[0] - Z[0] * P[2], Z[0] * P[1] - Z[1] * P[0]];
+    b.frame0 = { X, Z };
+  }
+  const bodyMat = new Float32Array(9);
+  function bodyFrame(b) {
+    const { X, Z } = b.frame0, P = b.pole, c = Math.cos(b.spin), s = Math.sin(b.spin);
+    for (let i = 0; i < 3; i++) {            // columns of a matrix whose rows are X, P, Z
+      bodyMat[i * 3]     = X[i] * c - Z[i] * s;
+      bodyMat[i * 3 + 1] = P[i];
+      bodyMat[i * 3 + 2] = Z[i] * c + X[i] * s;
+    }
+    return bodyMat;
+  }
+
+  const ringProg = gl.createProgram();
+  gl.attachShader(ringProg, compile(gl.VERTEX_SHADER, RING_VS));
+  gl.attachShader(ringProg, compile(gl.FRAGMENT_SHADER, RING_FS));
+  gl.bindAttribLocation(ringProg, aQuad, "a_quad");
+  gl.linkProgram(ringProg);
+  const RU = {};
+  ["u_center","u_res","u_radius","u_ring","u_light","u_pole","u_half","u_lit","u_alpha","u_ringTex"]
+    .forEach(n => RU[n] = gl.getUniformLocation(ringProg, n));
+  const ringOf = Object.fromEntries(RINGS.map(rs => [rs.host, rs]));
+
+  function drawRingHalf(b, rs, tex, half, s, r, lit, lx, ly) {
+    gl.useProgram(ringProg);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(RU.u_ringTex, 4);
+    gl.uniform2f(RU.u_center, s.x * DPR, s.y * DPR);
+    gl.uniform2f(RU.u_res, cBody.width, cBody.height);
+    gl.uniform1f(RU.u_radius, r * DPR);
+    gl.uniform2f(RU.u_ring, rs.from, rs.to);
+    gl.uniform2f(RU.u_light, lx, ly);
+    gl.uniform3fv(RU.u_pole, b.pole);
+    gl.uniform1f(RU.u_half, half);
+    gl.uniform1f(RU.u_lit, lit);
+    gl.uniform1f(RU.u_alpha, (dimGhost(b) ? 0.45 : 1.0) * b._focusAlpha);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.useProgram(prog);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
      THE HULL PASS — real geometry once a sprite would show its pixels
 
      Impostors far, mesh near. The atlas is exactly right for a station three
      pixels across and hopeless the moment the chart frames one, because no
      fixed sprite survives being magnified to fill a screen. Past the
-     threshold the mesh is drawn instead, from the same code the baker uses —
-     so the two agree, and the geometry costs 45 kB of JS rather than
-     megabytes of PNG.
+     threshold the mesh is drawn instead (src/hullpass.js), built by the same
+     code the baker uses, so the two agree.
      ═══════════════════════════════════════════════════════════════════ */
 
-  const hullProg = (typeof HULLS !== "undefined") ? (() => {
-    const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, HULL_VS));
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, HULL_FS));
-    gl.linkProgram(p);
-    return p;
-  })() : null;
+  /* Light reaching a hull that orbits nothing: the faint blue of the open sky. */
+  const HULL_SKY = [0.55, 0.72, 1.0];
 
-  const HU = {}, HA = {};
-  if (hullProg) {
-    ["u_center","u_res","u_scale","u_head","u_light","u_tint","u_lit","u_sel",
-     "u_ghost","u_accent"]
-      .forEach(n => HU[n] = gl.getUniformLocation(hullProg, n));
-    ["a_pos","a_nrm","a_mat","a_tone"].forEach(n => HA[n] = gl.getAttribLocation(hullProg, n));
-  }
+  const hullPass = typeof HULLS !== "undefined" ? makeHullPass(gl, compile) : null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
 
   /* Below this many device pixels of radius the sprite is indistinguishable
      from the mesh and far cheaper, so it wins. Above it the sprite starts to
      show its own texels. */
   const HULL_MESH_PX = 46;
 
+  /* Building a hull takes a few tens of milliseconds and zooming into a host
+     asks for a dozen at once, so at most one is built per frame. The rest keep
+     their sprites until their turn. */
   const meshCache = new Map();
-
-  /* Build the interleaved buffer for one hull. Flat normals, computed per
-     triangle and not shared between them: these are machined surfaces, and
-     smoothing the normals across an edge reads as melted rather than milled.
-     That means no index buffer — every triangle carries its own vertices,
-     which is also what lets each one take its own plate tone. */
-  function hullMesh(family, variant) {
-    const key = family + "/" + variant;
-    let e = meshCache.get(key);
-    if (e !== undefined) return e;
-
-    const fn = HULLS.FAMILIES[family];
-    if (!fn) { meshCache.set(key, null); return null; }
-    const m = fn(HULLS.rng(family.length * 977 + variant * 7919 + 13));
-
-    /* Normalise to the same framing the baker uses, so a hull is the same size
-       whichever path draws it. The baker fits the PROJECTED bounds, so this
-       has to as well — fitting the world bounds instead would make meshes
-       jump a few percent as they cross the threshold. */
-    const TILT_ = 0.40, COS_ = Math.sqrt(1 - TILT_ * TILT_);
-    let mnX = 1e9, mxX = -1e9, mnY = 1e9, mxY = -1e9;
-    for (const p of m.verts) {
-      const sx = p[0], sy = p[1] * TILT_ - p[2] * COS_;
-      if (sx < mnX) mnX = sx; if (sx > mxX) mxX = sx;
-      if (sy < mnY) mnY = sy; if (sy > mxY) mxY = sy;
-    }
-    const span = Math.max(mxX - mnX, mxY - mnY) * 1.06 || 1;
-    const k = 2 / span;
-    const cx = (mnX + mxX) / 2, cy = (mnY + mxY) / 2;
-    /* Recentre in the PROJECTED frame, which for x is a plain shift and for
-       the vertical has to be undone through the same basis. */
-    const oz = -cy / COS_;
-
-    /* The baker's plate-tone hash, exactly. Both paths must agree or a hull
-       changes its freckles as it crosses the size threshold. */
-    const tone = (v) => {
-      let h = Math.imul(Math.round(v[0] * 5000) ^ 0x9e37, 0x85eb);
-      h = Math.imul(h ^ Math.round(v[1] * 5000), 0xc2b2);
-      h = Math.imul(h ^ Math.round(v[2] * 5000), 0x27d4);
-      h = (h ^ (h >>> 15)) >>> 0;
-      return 0.88 + (h / 4294967296) * 0.24;
-    };
-
-    const n = m.tris.length;
-    const data = new Float32Array(n * 3 * 8);
-    let o = 0;
-    for (const tri of m.tris) {
-      const [i0, i1, i2, mat] = tri;
-      const A = m.verts[i0], B = m.verts[i1], C = m.verts[i2];
-      const ux = B[0]-A[0], uy = B[1]-A[1], uz = B[2]-A[2];
-      const vx = C[0]-A[0], vy = C[1]-A[1], vz = C[2]-A[2];
-      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
-      const L = Math.hypot(nx, ny, nz) || 1;
-      nx /= L; ny /= L; nz /= L;
-      /* A plume writes its length-ramp into the same slot the plate tone
-         uses; it has no plating to vary, and this is what lets the exhaust
-         dissolve rather than stop. */
-      const t = tri.fade ? null : tone(A);
-      const V3 = [A, B, C];
-      for (let j = 0; j < 3; j++) {
-        const P = V3[j];
-        data[o++] = (P[0] - cx) * k;
-        data[o++] = P[1] * k;
-        data[o++] = (P[2] + oz) * k;
-        data[o++] = nx; data[o++] = ny; data[o++] = nz;
-        data[o++] = mat; data[o++] = tri.fade ? tri.fade[j] : t;
+  let frameNo = 0, meshBuiltAt = -1;
+  /* Modelled hulls, by name: a mesh, null while it loads, false if it cannot. The
+     big ones are 14 MB on the GPU, so past a few, those out of view are let go. */
+  const models = new Map(), MODELS_KEPT = 8;
+  function dropModels() {
+    const held = [...models].filter(([, m]) => m).sort(([, a], [, b]) => a.seen - b.seen);
+    for (const [old, m] of held.slice(0, -MODELS_KEPT))
+      if (m.seen < frameNo - 60) { hullPass.drop(m); models.delete(old); }
+  }
+  function hullMesh({ family, variant }) {
+    const name = family + "-" + variant;
+    if (HULLS.MODELS[family] && models.get(name) !== false) {
+      if (!models.has(name)) {
+        models.set(name, null);
+        hullPass.model(name, "").catch(() => hullPass.model(name, "src/"))
+          .then(m => { m.seen = frameNo; models.set(name, m); }, () => models.set(name, false));
       }
+      const mesh = models.get(name);
+      if (mesh) mesh.seen = frameNo;
+      return mesh;
     }
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    e = { buf, count: n * 3 };
-    meshCache.set(key, e);
-    return e;
+    const key = family + "/" + variant;
+    if (!meshCache.has(key) && meshBuiltAt !== frameNo) {
+      meshBuiltAt = frameNo;
+      meshCache.set(key, hullPass.upload(HULLS.chartMesh(family, variant)));
+    }
+    return meshCache.get(key);
   }
 
-  /* Draw one hull as geometry. Returns false if it declined — too small to be
-     worth it, no mesh, or the sources are not loaded — and the caller falls
-     back to the sprite. */
-  function drawHullMesh(b, s, r, lit, head, lx, ly) {
-    if (!hullProg || r * DPR < HULL_MESH_PX) return false;
-    const h = hullOf(b);
-    if (!h) return false;
-    const mesh = hullMesh(h.family, h.variant);
-    if (!mesh) return false;
+  /* Stations hold their attitude but not perfectly: a slow sway, so light walks
+     across the plating. It fades in with size because the baked sprite cannot
+     turn, and a hull must not jump as it becomes a mesh. */
+  const sway = (seed, r) =>
+    0.34 * Math.sin(t * 0.10 + seed) * Math.min(1, Math.max(0, r * DPR / HULL_MESH_PX - 1));
 
-    gl.useProgram(hullProg);
-    /* Depth is cleared PER HULL. Two stations that overlap on screen must not
-       depth-test against each other — they are separate objects at separate
-       distances and the chart has already decided their order by drawing them
-       in sequence. Within one hull, the buffer is exactly what makes it
-       solid. */
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
-    const S = 8 * 4;
-    gl.enableVertexAttribArray(HA.a_pos);
-    gl.vertexAttribPointer(HA.a_pos, 3, gl.FLOAT, false, S, 0);
-    gl.enableVertexAttribArray(HA.a_nrm);
-    gl.vertexAttribPointer(HA.a_nrm, 3, gl.FLOAT, false, S, 12);
-    gl.enableVertexAttribArray(HA.a_mat);
-    gl.vertexAttribPointer(HA.a_mat, 1, gl.FLOAT, false, S, 24);
-    gl.enableVertexAttribArray(HA.a_tone);
-    gl.vertexAttribPointer(HA.a_tone, 1, gl.FLOAT, false, S, 28);
-
-    gl.uniform2f(HU.u_center, s.x * DPR, s.y * DPR);
-    gl.uniform2f(HU.u_res, cBody.width, cBody.height);
-    gl.uniform1f(HU.u_scale, r * DPR);
-    gl.uniform1f(HU.u_head, HULLS.CRAFT.has(h.family) ? head : 0);
-    gl.uniform2f(HU.u_light, lx, ly);
-    gl.uniform3fv(HU.u_tint, b.tint);
-    gl.uniform3fv(HU.u_accent, HULLS.LIVERY[h.family] || [0.8, 0.84, 0.9]);
-    gl.uniform1f(HU.u_lit, lit);
-    gl.uniform1f(HU.u_sel, (selected === b.id ? 1 : 0) + (hovered === b.id ? 0.4 : 0));
-    gl.uniform1f(HU.u_ghost, dimGhost(b) ? 0.45 : 1.0);
-
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
-
-    /* Hand the context back exactly as it was found. The body pass that
-       follows shares this canvas and assumes no depth test and its own quad
-       bound to attribute 0. */
-    gl.disable(gl.DEPTH_TEST);
-    gl.disableVertexAttribArray(HA.a_nrm);
-    gl.disableVertexAttribArray(HA.a_mat);
-    gl.disableVertexAttribArray(HA.a_tone);
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-    gl.enableVertexAttribArray(aQuad);
-    gl.vertexAttribPointer(aQuad, 2, gl.FLOAT, false, 0, 0);
+  /* Draw one hull, as geometry when it is big enough and as its sprite when it
+     is not. Returns false when it has neither, and the caller's glyph stands. */
+  function drawHull(o) {
+    const mesh = hullPass && o.r * DPR >= HULL_MESH_PX && hullMesh(o);
+    if (mesh) {
+      hullPass.draw(mesh, { ...o, x: o.x * DPR, y: o.y * DPR, r: o.r * DPR, time: t % 1000,
+                            w: cBody.width, h: cBody.height,
+                            accent: o.accent || HULLS.LIVERY[o.family] });
+      /* Hand the context back as it was found: the body pass shares it and
+         assumes no depth test and its own quad on attribute 0. */
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.enableVertexAttribArray(aQuad);
+      gl.vertexAttribPointer(aQuad, 2, gl.FLOAT, false, 0, 0);
+      return true;
+    }
+    const cell = hullCell(o);
+    if (!cell) return false;
+    const cw = HULL_ATLAS.cell / HULL_ATLAS.width, ch = HULL_ATLAS.cell / HULL_ATLAS.height;
+    gl.uniform4f(U.u_cell, cell.c * cw, cell.r * ch, cw, ch);
+    gl.uniform1f(U.u_hull, 1);
+    gl.uniform1f(U.u_kind, 7);
+    gl.uniform2f(U.u_center, o.x * DPR, o.y * DPR);
+    gl.uniform1f(U.u_radius, o.r * DPR);
+    gl.uniform2f(U.u_light, o.lx, o.ly);
+    gl.uniform3fv(U.u_tint, o.tint);
+    gl.uniform3fv(U.u_fill, o.fill);
+    gl.uniform2f(U.u_fillDir, o.fx, o.fy);
+    gl.uniform1f(U.u_lit, o.lit);
+    gl.uniform1f(U.u_ghost, o.ghost);
+    gl.uniform1f(U.u_sel, o.sel);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
     return true;
   }
 
@@ -4571,30 +5596,18 @@ const FS = `
     if (typeof HULLS === "undefined") return null;
     const family = HULLS.CRAFT.has(b.craft) ? b.craft : b.arch;
     if (!family || !HULLS.FAMILIES[family]) return null;
-    const variant = HULLS.CRAFT.has(family) ? 0
-      : (Math.abs(b.seed | 0) % (typeof HULL_ATLAS !== "undefined" ? HULL_ATLAS.variants : 4));
+    const variant = Math.abs(b.seed | 0) % HULLS.variants(family);
     return { family, variant };
   }
 
-  /* Which cell a body draws from. Structures pick a variant off their seed so
-     two Ollama stations are siblings rather than the same object twice; craft
-     pick the heading frame nearest the way they are actually travelling, which
-     is why the sprite must never be rotated in the shader — the lighting is
-     baked per frame and would turn with it. */
-  function hullCell(b, angle) {
-    if (!atlas.ready) return null;
-    const hull = hullOf(b);
-    if (!hull) return null;
-    const byV = atlas.cells[hull.family];
-    if (!byV) return null;
-    const row = byV[hull.variant] || byV[0];
+  /* Which cell a hull draws from. Craft pick the heading frame nearest the way
+     they are travelling, which is why the sprite must never be rotated in the
+     shader: its normals are baked per frame and would turn with it. */
+  function hullCell({ family, variant, head }) {
+    const row = atlas.ready && atlas.cells[family] && atlas.cells[family][variant];
     if (!row) return null;
-    let frame = 0;
-    if (atlas.craft.has(hull.family)) {
-      const n = HULL_ATLAS.headings;
-      frame = ((Math.round((angle / (Math.PI * 2)) * n) % n) + n) % n;
-    }
-    return row[frame] || row[0] || null;
+    const n = row.length;
+    return row[((Math.round(head / TAU * n) % n) + n) % n];
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -4763,7 +5776,10 @@ const FS = `
     bg.drawImage(sunGlow(), sun.x - glow, sun.y - glow, glow * 2, glow * 2);
 
     // heliopause — the trust boundary
-    ellipse(bg, sun, HELIOPAUSE, "rgba(129,140,248,0.16)", [5, 9]);
+    // (dashing a ring costs by its whole length, so not when it is off screen)
+    const hp = HELIOPAUSE * cam.zoom;
+    if (ringOnScreen(sun.x, sun.y, hp, hp * TILT))
+      ellipse(bg, sun, HELIOPAUSE, "rgba(129,140,248,0.16)", [5, 9]);
 
     // belt dust — orbital elements precomputed once (this was 420 Math.pow
     // calls per frame); alpha quantised so fillStyle changes ~8x, not 420x.
@@ -4876,11 +5892,8 @@ const FS = `
         bg.beginPath();
         for (const b of tier.members) {
           // 96 segments on a 12px orbit is wasted work; scale with screen size
-          const segs = Math.max(18, Math.min(96, Math.round(b.a * cam.zoom * 0.5)));
-          for (let i = 0; i <= segs; i++) {
-            const p = orbitPoint(b, (i / segs) * TAU);
-            i ? bg.lineTo(p.x, p.y) : bg.moveTo(p.x, p.y);
-          }
+          const segs = Math.max(18, Math.min(360, Math.round(b.a * cam.zoom * 0.3)));
+          trace(bg, segs, i => orbitPoint(b, (i / segs) * TAU));
         }
         bg.strokeStyle = tier.style; bg.stroke();
       }
@@ -4891,17 +5904,14 @@ const FS = `
         bg.beginPath();
         for (const b of tier.trailers) {
           const th = b.phase + t * b.omega;
-          for (let i = 0; i <= 26; i++) {
-            const p = orbitPoint(b, th - (i / 26) * 0.85);
-            i ? bg.lineTo(p.x, p.y) : bg.moveTo(p.x, p.y);
-          }
+          const segs = Math.max(26, Math.min(130, Math.round(b.a * cam.zoom * 0.05)));
+          trace(bg, segs, i => orbitPoint(b, th - (i / segs) * 0.85));
         }
         bg.strokeStyle = tier.trailStyle; bg.stroke();
         tier.trailers.length = 0;
       }
     }
 
-    drawRings(bg, false);
     drawComets(bg);
 
     // Permanent corridors — a route flagged `corridor` in fleet.js is drawn as
@@ -4961,39 +5971,22 @@ const FS = `
     return near <= 1.02 && far >= 0.98;
   }
 
-  /* A ring draws in two passes: the far half on the backdrop (behind the body)
-     and the near half on the overlay (in front of it). One pass on either layer
-     puts the whole ring behind or in front of the planet, which reads as wrong
-     instantly. Near half = larger screen y = sin(theta) > 0. */
-  function drawRings(ctx, front) {
-    for (const rs of RINGS) {
-      const host = byId[rs.host];
-      if (!host) continue;
-      // a ring belongs to its planet: it hides and dims with it
-      if (hiddenGhost(host)) continue;
-      const ringFade = dimGhost(host) ? 0.45 : (isAllocated(host) ? 1.0 : 0.62);
-      const c = toScreen(host.pos.x, host.pos.y);
-      const bodyAU = host.rad / 100;
-      for (const band of rs.bands) {
-        const r0 = bodyAU * band.from * cam.zoom;
-        const r1 = bodyAU * band.to * cam.zoom;
-        if (r1 < 7) continue;
-        if (c.x + r1 < -20 || c.x - r1 > W + 20 ||
-            c.y + r1 * TILT < -20 || c.y - r1 * TILT > H + 20) continue;
-        const steps = Math.max(2, Math.min(10, Math.round((r1 - r0) / 2.2)));
-        ctx.strokeStyle = `rgba(${band.tint},${band.alpha * ringFade})`;
-        ctx.lineWidth = 1;
-        // A band is concentric arcs in ONE colour, so it is one path and one
-        // stroke — not ten. Six bands over two ring systems, twice a frame for
-        // the near and far halves, was up to 120 strokes on its own.
-        ctx.beginPath();
-        for (let i = 0; i < steps; i++) {
-          const rr = r0 + (r1 - r0) * (i / Math.max(1, steps - 1));
-          ctx.ellipse(c.x, c.y, rr, rr * TILT, 0,
-                      front ? 0 : Math.PI, front ? Math.PI : TAU);
-        }
-        ctx.stroke();
+  /* Add a polyline of n segments to the current path, leaving out the ones that
+     lie wholly past one edge of the screen. Framed on a station, the orbits
+     around it are tens of thousands of pixels across, and a canvas pays for all
+     of a path it is given: this was four fifths of the frame. */
+  function trace(ctx, n, at) {
+    let a = at(0), open = false;
+    for (let i = 1; i <= n; i++) {
+      const b = at(i);
+      const out = (a.x < -9 && b.x < -9) || (a.x > W + 9 && b.x > W + 9)
+               || (a.y < -9 && b.y < -9) || (a.y > H + 9 && b.y > H + 9);
+      if (!out) {
+        if (!open) ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
       }
+      open = !out;
+      a = b;
     }
   }
 
@@ -5007,21 +6000,14 @@ const FS = `
 
       // Faint path, so it reads as a body on an orbit rather than a stray streak
       ctx.beginPath();
-      for (let i = 0; i <= 128; i++) {
-        const th = (i / 128) * TAU, r = rAt(th);
-        const q = toScreen(r * Math.cos(th), r * Math.sin(th));
-        i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
-      }
+      const onPath = th => toScreen(rAt(th) * Math.cos(th), rAt(th) * Math.sin(th));
+      trace(ctx, 128, i => onPath((i / 128) * TAU));
       ctx.strokeStyle = `rgba(${cm.tint},0.10)`;
       ctx.lineWidth = 1; ctx.stroke();
       // a brighter arc just behind the head, exactly as the planets get,
       // so the comet visibly rides a path rather than floating
       ctx.beginPath();
-      for (let i = 0; i <= 22; i++) {
-        const th = cm._th - (i / 22) * 0.55, rr = rAt(th);
-        const q = toScreen(rr * Math.cos(th), rr * Math.sin(th));
-        i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
-      }
+      trace(ctx, 22, i => onPath(cm._th - (i / 22) * 0.55));
       ctx.strokeStyle = `rgba(${cm.tint},0.26)`;
       ctx.lineWidth = 1.1; ctx.stroke();
 
@@ -5123,6 +6109,7 @@ const FS = `
       gl.uniform1i(U.u_nrm, 1);
     }
     drawnBodies = 0;
+    if (++frameNo % 60 === 0) dropModels();
 
     /* Painter's order, far side of the plane first. Sorted IN PLACE in a
        persistent array: bodies move a fraction of a pixel between frames, so
@@ -5207,7 +6194,7 @@ const FS = `
       gl.uniform2f(U.u_light, dx / L, dy / L);
       gl.uniform3fv(U.u_tint, b.tint);
       gl.uniform1f(U.u_kind, KIND_ID[b.kind]);
-      gl.uniform1f(U.u_spin, b.spin);
+      gl.uniformMatrix3fv(U.u_body, false, bodyFrame(b));
       gl.uniform1f(U.u_lit, lit);
       gl.uniform1f(U.u_seed, b.seed);
       gl.uniform1f(U.u_ghost, dimGhost(b) ? 0.45 : 1.0);
@@ -5215,39 +6202,103 @@ const FS = `
       gl.uniform1f(U.u_style, SURFACE_ID[b.surface] ?? 0);
       gl.uniform1f(U.u_arch, ARCH_ID[b.arch] ?? 0);
       gl.uniform1f(U.u_craft, CRAFT_ID[b.craft] ?? 0);
-      // heading from the body's own motion, so a hull faces its direction of travel
-      const heading = b.prevX === undefined ? 0
-        : Math.atan2((b.pos.y - b.prevY) * TILT, b.pos.x - b.prevX);
-      gl.uniform1f(U.u_angle, heading);
       gl.uniform1f(U.u_atmo, b.atmo || 0);
+      gl.uniform1f(U.u_hull, 0);
+      // heading from the body's own motion, so a hull faces its direction of travel
+      const vx = b.prevX === undefined ? 0 : b.pos.x - b.prevX;
+      const vy = b.prevX === undefined ? 0 : b.pos.y - b.prevY;
+      gl.uniform1f(U.u_angle, Math.atan2(vy * TILT, vx));      // on screen, for the glyph
+      const sel = (selected === b.id ? 1 : 0) + (hovered === b.id ? 0.4 : 0);
 
-      /* Hand the hull sprite over, if this body has one and the atlas has
-         landed. u_hull staying 0 is a complete answer: the shader falls back
-         to the SDF glyph for that body alone. */
-      const cell = KIND_ID[b.kind] > 5.5 ? hullCell(b, heading) : null;
-      if (cell) {
-        const cw = HULL_ATLAS.cell / HULL_ATLAS.width;
-        const ch = HULL_ATLAS.cell / HULL_ATLAS.height;
-        gl.uniform4f(U.u_cell, cell.c * cw, cell.r * ch, cw, ch);
-        gl.uniform1f(U.u_hull, 1);
-        const hl = hullOf(b);
-        gl.uniform3fv(U.u_accent,
-          (hl && typeof HULLS !== "undefined" && HULLS.LIVERY[hl.family]) || [0.8, 0.84, 0.9]);
-      } else {
-        gl.uniform1f(U.u_hull, 0);
+      const hull = hullOf(b);
+      if (hull) {
+        /* A hull turns in the plane, before the tilt, so it wants the heading
+           there. A station is lit a second time by the world it orbits. */
+        const host = b.station && byId[b.parent];
+        const hx = host ? host.scr.x - s.x : -dx, hy = host ? host.scr.y - s.y : -dy;
+        const hl = Math.hypot(hx, hy) || 1, near = host ? 0.42 : 0.10;
+        const head = HULLS.CRAFT.has(hull.family) ? Math.atan2(vy, vx) : sway(b.seed, r);
+        if (drawHull({ ...hull, x: s.x, y: s.y, r, head, lit, sel,
+                       ghost: dimGhost(b) ? 0.45 : 1.0, lx: dx / L, ly: dy / L, tint: b.tint,
+                       fill: (host ? host.tint : HULL_SKY).map(v => v * near),
+                       fx: hx / hl, fy: hy / hl })) { drawnBodies++; continue; }
       }
       // detail follows SCREEN COVERAGE, not zoom: a 40px body is cheap however
       // far in you are, and only a near-fullscreen one pays for deep octaves
       gl.uniform1f(U.u_detail, Math.min(1, (r * 2) / Math.min(W, H)));
-      gl.uniform1f(U.u_sel, (selected === b.id ? 1 : 0) + (hovered === b.id ? 0.4 : 0));
-      /* Big enough that the sprite would show its texels? Draw the real
-         thing instead. The quad's uniforms are already set and simply go
-         unused for this body — cheaper than restructuring the loop, and it
-         keeps one place where a body decides what it is. */
-      if (cell && drawHullMesh(b, s, r, lit, heading, dx / L, dy / L)) { drawnBodies++; continue; }
+      gl.uniform1f(U.u_sel, sel);
+      const worldTex = mapOf(b, r * DPR);
+      const auxTex = worldTex && MAPS[b.map].aux ? mapOf(b, r * DPR, "-aux") : null;
+      gl.uniform1f(U.u_map, worldTex ? 1 : 0);
+      gl.uniform1f(U.u_aux, auxTex ? 1 : 0);
+      if (worldTex) {
+        gl.uniform1i(U.u_mapTex, 2);
+        gl.uniform1i(U.u_mapAux, 3);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, worldTex);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, auxTex || worldTex);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1f(U.u_bump, MAPS[b.map].bump || 0);
+        gl.uniform1f(U.u_cloud, (t * 0.0012) % 1);
+      }
+
+      const rs = ringOf[b.id], strip = rs && r * DPR > 3 ? ringStrip(rs) : null;
+      gl.uniform2f(U.u_ring, strip ? rs.from : 0, strip ? rs.to : 0);
+      if (strip) {
+        gl.uniform1i(U.u_ringTex, 4);
+        drawRingHalf(b, rs, strip, -1, s, r, lit, dx / L, dy / L);
+      }
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (strip) drawRingHalf(b, rs, strip, 1, s, r, lit, dx / L, dy / L);
       drawnBodies++;
+    }
+  }
+
+  /* ── ships: discrete departures on transfer arcs ───────────────────────
+     Flown over everything else, as hulls. The class of craft says what is being
+     carried: freighters haul data in bulk, couriers carry a request and its
+     answer, probes bring back measurements, tenders come to do work. */
+  const SHIP_R = { freighter: 15, tender: 10, courier: 11, probe: 9 };
+  for (const sh of SHIPS)
+    sh._rgb = [1, 3, 5].map(i => parseInt(sh.hue.slice(i, i + 2), 16) / 255);
+
+  function drawShips() {
+    const sun = toScreen(0, 0);
+    for (const [i, sh] of SHIPS.entries()) {
+      sh._scr = null;
+      if (!CFG.ships) continue;
+      const A = byId[sh.from], B = byId[sh.to];
+      if (!A || !B) continue;
+      const u = ((((t + (sh.phase || 0)) % sh.period) + sh.period) % sh.period) / sh.period;
+      if (u > 0.78) continue;                      // in dock the rest of the cycle
+      const k = u / 0.78;
+      const p0 = toScreen(A.pos.x, A.pos.y), p1 = toScreen(B.pos.x, B.pos.y);
+      // bowed transfer arc, not a straight line
+      const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1, bow = 0.16;
+      const cx = (p0.x + p1.x) / 2 - (p1.y - p0.y) * bow, cy = (p0.y + p1.y) / 2 + (p1.x - p0.x) * bow;
+      const at = s => ({
+        x: (1-s)*(1-s)*p0.x + 2*(1-s)*s*cx + s*s*p1.x,
+        y: (1-s)*(1-s)*p0.y + 2*(1-s)*s*cy + s*s*p1.y
+      });
+      const q = at(k), craft = SHIP_R[sh.craft] ? sh.craft : "courier";
+      /* Not to scale, or there would be nothing to see: a readable size at any
+         zoom, growing a little on the way in, and never most of its own route.
+         It swells out of one dock and shrinks into the other. */
+      const r = Math.min(SHIP_R[craft] * Math.min(5, 0.62 + cam.zoom / 260), len * 0.12) *
+                Math.min(1, k * 9, (1 - k) * 9);
+      const scr = sh._scr = { x: q.x, y: q.y, r, at, k, hull: false };
+      if (r < 1.5 || q.x < -r || q.y < -r || q.x > W + r || q.y > H + r) continue;
+
+      const dx = sun.x - q.x, dy = sun.y - q.y, l = Math.hypot(dx, dy) || 1;
+      const tx = (1-k)*(cx-p0.x) + k*(p1.x-cx), ty = (1-k)*(cy-p0.y) + k*(p1.y-cy);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1f(U.u_focusAlpha, 1);
+      scr.hull = drawHull({
+        ...hullOf({ craft, seed: i }), x: q.x, y: q.y, r,
+        head: Math.atan2(ty / TILT, tx),           // the arc is on screen; the hull turns in the plane
+        lx: dx / l, ly: dy / l, fx: -dx / l, fy: -dy / l, fill: HULL_SKY.map(v => v * 0.10),
+        tint: STATION_TINT, accent: sh._rgb, lit: 1, ghost: 1,
+        sel: (selected === "ship:" + sh.id ? 1 : 0) });
     }
   }
 
@@ -5260,30 +6311,16 @@ const FS = `
 
     const shipLabels = [];
     readoutBox = null;
-    drawRings(ov, true);        // near half of every ring, over its planet
 
-    /* ── ships: discrete departures on transfer arcs ───────────────── */
-    if (CFG.ships) for (const sh of SHIPS) {
-      const A = byId[sh.from], B = byId[sh.to];
-      if (!A || !B) continue;
-      const u = ((((t + (sh.phase || 0)) % sh.period) + sh.period) % sh.period) / sh.period;
-      if (u > 0.78) { sh._scr = null; continue; }   // in dock the rest of the cycle
-      const k = u / 0.78;
-      const p0 = toScreen(A.pos.x, A.pos.y), p1 = toScreen(B.pos.x, B.pos.y);
-      // bowed transfer arc, not a straight line
-      const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
-      const nx = -(p1.y - p0.y), ny = (p1.x - p0.x);
-      const nl = Math.hypot(nx, ny) || 1;
-      const bow = Math.hypot(p1.x - p0.x, p1.y - p0.y) * 0.16;
-      const cx = mx + nx / nl * bow, cy = my + ny / nl * bow;
-      const at = s => ({
-        x: (1-s)*(1-s)*p0.x + 2*(1-s)*s*cx + s*s*p1.x,
-        y: (1-s)*(1-s)*p0.y + 2*(1-s)*s*cy + s*s*p1.y
-      });
-      // ion trail
+    /* ── ships: trails, and a point of light until the hull has landed ─ */
+    for (const sh of SHIPS) {
+      if (!sh._scr) continue;
+      const { at, k, r, hull } = sh._scr;
+      // ion trail, from the back of the hull rather than across it
+      const a = at(0), z = at(1), stern = hull ? 0.6 * r / (Math.hypot(z.x - a.x, z.y - a.y) || 1) : 0;
       ov.beginPath();
       for (let i = 0; i <= 22; i++) {
-        const s = Math.max(0, k - (i / 22) * 0.28);
+        const s = Math.max(0, k - stern - (i / 22) * 0.28);
         const p = at(s);
         i ? ov.lineTo(p.x, p.y) : ov.moveTo(p.x, p.y);
       }
@@ -5291,21 +6328,21 @@ const FS = `
       const tg = ov.createLinearGradient(q.x, q.y, at(Math.max(0, k - 0.28)).x, at(Math.max(0, k - 0.28)).y);
       tg.addColorStop(0, sh.hue + "99"); tg.addColorStop(1, sh.hue + "00");
       ov.strokeStyle = tg; ov.lineWidth = 1.15; ov.stroke();
-      // craft — subtle muted astronomical glow + crisp pinpoint
-      sh._scr = { x: q.x, y: q.y };
       const selShip = selected === "ship:" + sh.id;
-      ov.fillStyle = sh.hue + "1e";
-      ov.beginPath(); ov.arc(q.x, q.y, selShip ? 6.5 : 3.8, 0, TAU); ov.fill();
-      ov.fillStyle = sh.hue;
-      ov.beginPath(); ov.arc(q.x, q.y, selShip ? 3.0 : 1.75, 0, TAU); ov.fill();
+      if (!hull) {
+        ov.fillStyle = sh.hue + "1e";
+        ov.beginPath(); ov.arc(q.x, q.y, selShip ? 6.5 : 3.8, 0, TAU); ov.fill();
+        ov.fillStyle = sh.hue;
+        ov.beginPath(); ov.arc(q.x, q.y, selShip ? 3.0 : 1.75, 0, TAU); ov.fill();
+      }
       if (selShip) {
         ov.strokeStyle = "rgba(56,189,248,0.75)"; ov.lineWidth = 1;
-        ov.beginPath(); ov.arc(q.x, q.y, 11, 0, TAU); ov.stroke();
+        ov.beginPath(); ov.arc(q.x, q.y, Math.max(11, r + 3), 0, TAU); ov.stroke();
       }
       if (cam.zoom > 70) {
         ov.font = "500 8.5px " + FONT_MONO;
         const w = ov.measureText(sh.label.toUpperCase()).width;
-        shipLabels.push({ x: q.x + 7, y: q.y - 5, w, text: sh.label.toUpperCase(),
+        shipLabels.push({ x: q.x + Math.max(7, r * 0.8), y: q.y - Math.max(5, r * 0.5), w, text: sh.label.toUpperCase(),
                           hue: sh.hue });
       }
     }
@@ -5315,7 +6352,7 @@ const FS = `
           the chart rather than a web panel dropped on top of it. ────────── */
     const selShipObj = selected && selected.startsWith("ship:")
       ? SHIPS.find(z => "ship:" + z.id === selected) : null;
-    const anchor = selShipObj ? (selShipObj._scr && { ...selShipObj._scr, r: 9 })
+    const anchor = selShipObj ? (selShipObj._scr && { x: selShipObj._scr.x, y: selShipObj._scr.y, r: Math.max(9, selShipObj._scr.r) })
                  : (byId[selected] && byId[selected].scr);
     if (anchor) {
       const { x, y, r } = anchor;
@@ -5498,6 +6535,7 @@ const FS = `
     drawBackdrop();
     const t1 = performance.now();
     drawBodies(dt);
+    drawShips();
     const t2 = performance.now();
     drawOverlay();
     const t3 = performance.now();
@@ -6067,7 +7105,7 @@ const FS = `
     for (const sh of SHIPS) {                        // craft sit on top
       if (!sh._scr) continue;
       const d = Math.hypot(sh._scr.x - x, sh._scr.y - y);
-      if (d < 13 && d < bd) { bd = d; best = "ship:" + sh.id; }
+      if (d < Math.max(13, sh._scr.r) && d < bd) { bd = d; best = "ship:" + sh.id; }
     }
     if (best) return best;
     for (const b of bodies) {
@@ -6148,7 +7186,7 @@ const FS = `
         (b.pending ? `<div class="note"><b>Pending rename.</b> ${esc(b.pending)}</div>` : "") +
         (b.spec ? specList(b.spec) : "") +
         `<div class="rule-t"></div><dl class="spec">` +
-          `<dt>state</dt><dd>${esc(stateLabel[b.state] || b.state)}</dd>` +
+          `<dt>state</dt><dd>${esc(stateLabel[b.state] || b.state || "not monitored")}</dd>` +
           (b.a ? `<dt>orbit</dt><dd>${b.a.toFixed(3)} AU${parent ? " &middot; from " + esc(parent.name) : ""}</dd>` : "") +
         `</dl>`;
 

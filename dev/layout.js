@@ -42,10 +42,7 @@ const COS = Array.from({ length: N }, (_, i) => Math.cos((i / (N - 1)) * Math.PI
 const rAt = (a, e, c) => a * (1 - e * e) / (1 + e * c);
 
 function cloneFleetInput(fleetData, P) {
-  const rings = (fleetData.RINGS || fleetData.rings || []).map(r => ({
-    ...r,
-    bands: (r.bands || []).map(b => ({ ...b })),
-  }));
+  const rings = (fleetData.RINGS || fleetData.rings || []).map(r => ({ ...r }));
   const shells = [...(fleetData.SHELLS || fleetData.shells || [])];
   const belts = (fleetData.BELTS || fleetData.belts || []).map(b => ({
     ...b,
@@ -148,7 +145,7 @@ function runPass(fleetData, P, eScale = {}) {
     let m = AU(b);
     for (const k of kids(b.id)) m = Math.max(m, k.a * (1 + (k.e || 0)) + reach(k));
     const rs = RINGS.find(r => r.host === b.id);
-    if (rs) for (const band of rs.bands) m = Math.max(m, AU(b) * band.to);
+    if (rs) m = Math.max(m, AU(b) * rs.to);
     return m;
   };
 
@@ -156,7 +153,7 @@ function runPass(fleetData, P, eScale = {}) {
   const seedOf = b => {
     if (!b) return 0.38;
     const rs = RINGS.find(r => r.host === b.id);
-    return rs ? Math.max(AU(b), ...rs.bands.map(x => AU(b) * x.to)) : AU(b);
+    return rs ? Math.max(AU(b), AU(b) * rs.to) : AU(b);
   };
 
   function pack(parentId, seed, compact) {

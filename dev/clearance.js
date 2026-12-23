@@ -50,7 +50,7 @@ function reach(b) {
   let m = AU(b);
   for (const k of kids(b.id)) m = Math.max(m, k.a * (1 + (k.e || 0)) + reach(k));
   const rs = RINGS.find(r => r.host === b.id);
-  if (rs) for (const band of rs.bands) m = Math.max(m, AU(b) * band.to);
+  if (rs) m = Math.max(m, AU(b) * rs.to);
   return m;
 }
 
@@ -85,7 +85,7 @@ for (const parentId of frames) {
   if (parent) {
     const rs = RINGS.find(r => r.host === parent.id);
     const surface = rs
-      ? Math.max(AU(parent), ...rs.bands.map(x => AU(parent) * x.to))
+      ? Math.max(AU(parent), AU(parent) * rs.to)
       : AU(parent);
     for (const { b, R } of items) {
       const peri = Math.min(...COS.map(c => rAt(b, c)));

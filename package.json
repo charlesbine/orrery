@@ -39,6 +39,8 @@
     "clearance": "node dev/clearance.js",
     "glsl": "node dev/glsl.js",
     "smoke": "node dev/smoke.js",
+    "ships": "node dev/shipyard.js",
+    "ships:check": "node dev/shipyard.js --check",
     "bundle": "node dev/bundle.js",
     "bundle:check": "node dev/bundle.js --check",
     "verify": "npm run glsl && npm run clearance && npm run smoke && npm run bundle:check && npm test"

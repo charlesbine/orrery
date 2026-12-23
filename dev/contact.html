@@ -57,14 +57,18 @@
   const a = gl.getAttribLocation(pr, "a_quad");
   gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ["u_center","u_res","u_radius","u_light","u_tint","u_kind","u_spin","u_lit",
-   "u_seed","u_sel","u_ghost","u_style","u_atmo","u_detail","u_arch","u_craft","u_angle"]
+  ["u_center","u_res","u_radius","u_light","u_tint","u_kind","u_body","u_lit",
+   "u_seed","u_sel","u_ghost","u_style","u_atmo","u_detail","u_arch","u_craft","u_angle","u_focusAlpha"]
     .forEach(n => U[n] = gl.getUniformLocation(pr, n));
 
   gl.viewport(0, 0, c.width, c.height);
   gl.clearColor(0.02, 0.027, 0.051, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.BLEND);
   gl.uniform2f(U.u_res, c.width, c.height);
+
+  // north up, turned by `a`: columns of the matrix whose rows are east/pole/lon0
+  const frame = a => { const c = Math.cos(a), s = Math.sin(a);
+    return [c, 0, s,  0, -1, 0,  -s, 0, c]; };
 
   const caps = document.getElementById("caps");
   cells.forEach((b, i) => {
@@ -75,11 +79,12 @@
     gl.uniform2f(U.u_light, 0.80, -0.36);
     gl.uniform3fv(U.u_tint, b.tint);
     gl.uniform1f(U.u_kind, KIND_ID[b.kind]);
-    gl.uniform1f(U.u_spin, (b.seed ?? 0) * 0.37);
+    gl.uniformMatrix3fv(U.u_body, false, frame((b.seed ?? 0) * 0.37));
     gl.uniform1f(U.u_lit, 1);
     gl.uniform1f(U.u_seed, b.seed ?? 0);
     gl.uniform1f(U.u_sel, 0);
     gl.uniform1f(U.u_ghost, 1);
+    gl.uniform1f(U.u_focusAlpha, 1);
     if (U.u_style)  gl.uniform1f(U.u_style,  SURFACE_ID[b.surface] ?? 0);
     if (U.u_atmo)   gl.uniform1f(U.u_atmo,   b.atmo ?? 0);
     if (U.u_detail) gl.uniform1f(U.u_detail, 1);

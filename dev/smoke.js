@@ -68,7 +68,8 @@ function glStub() {
     "useProgram","bindBuffer","bufferData","enableVertexAttribArray",
     "vertexAttribPointer","enable","blendFunc","viewport","clear","clearColor",
     "uniform1f","uniform2f","uniform3fv","uniform2fv","uniform1i","deleteShader",
-    "activeTexture","bindTexture","pixelStorei","texParameteri","texImage2D"]) o[k]=noop;
+    "activeTexture","bindTexture","pixelStorei","texParameteri","texImage2D",
+    "uniformMatrix3fv","bindAttribLocation","generateMipmap"]) o[k]=noop;
   o.createShader=o.createProgram=o.createBuffer=o.createTexture=()=>({});
   o.getShaderParameter=o.getProgramParameter=()=>true;
   /* Big enough for the hull atlas, so the headless run exercises the sprite
@@ -145,6 +146,8 @@ global.addEventListener = () => {};
 global.removeEventListener = () => {};
 global.innerWidth = 1600; global.innerHeight = 1000;
 global.navigator = { userAgent: "node", maxTouchPoints: 0 };
+// a map that never finishes loading: the chart has to run without one
+global.Image = class { decode() { return new Promise(() => {}); } };
 global.fetch = async () => ({ ok: true, json: async () => [] });
 
 global.document = {

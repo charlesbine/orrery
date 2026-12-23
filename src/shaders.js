@@ -61,121 +61,258 @@ const VS = `
    so a hull does not jump when it crosses the threshold between the two.
    ───────────────────────────────────────────────────────────────────────── */
 
-const HULL_VS = `
-  attribute vec3 a_pos;
-  attribute vec3 a_nrm;
-  attribute float a_mat;
-  attribute float a_tone;
-  uniform vec2  u_center, u_res;
-  uniform float u_scale, u_head;
-  varying vec3  v_n;
-  varying float v_m, v_t;
-  varying vec3  v_world;
-  void main(){
-    /* Craft point where they are going. With real geometry that is a rotation
-       about the plane's normal rather than a choice between baked frames, so
-       the heading is continuous and nothing steps. */
-    float c = cos(u_head), s = sin(u_head);
-    vec3 p = vec3(a_pos.x * c - a_pos.y * s, a_pos.x * s + a_pos.y * c, a_pos.z);
-    vec3 n = vec3(a_nrm.x * c - a_nrm.y * s, a_nrm.x * s + a_nrm.y * c, a_nrm.z);
-    v_world = p;
+/* ── hull lighting ─────────────────────────────────────────────────────────
+   Shared by the live mesh (HULL_FS) and the baked sprite (FS), so a station
+   does not change as you zoom through the threshold between them.
 
-    /* The chart's view basis: +y across the plane is squashed by TILT and +z
-       out of the plane stands up. Both lean toward the viewer, which is what
-       the third row is — and it is also the depth we sort on. */
-    const float TILT = 0.40, COS = 0.9165151;
-    vec2 sxy = vec2(p.x, p.y * TILT - p.z * COS);
-    float key = p.y * COS + p.z * TILT;
-    v_n = normalize(vec3(n.x, n.y * TILT - n.z * COS, n.y * COS + n.z * TILT));
-    v_m = a_mat;
-    v_t = a_tone;
+   Metal reads as metal because it reflects something, and there is nothing in
+   an empty sky to reflect. So the sky here is a small studio written as a
+   function: the sun, a cool softbox overhead, a faint band where the dust of
+   the plane would be, and the world the station orbits. */
+const HULL_LIGHT = `
+  uniform vec3 u_fill;      // light from the parent world: its colour, dimmed
+  uniform vec2 u_fillDir;   // and the way to it on screen
 
-    vec2 px = u_center + sxy * u_scale;
-    vec2 cc = (px / u_res) * 2.0 - 1.0;
-    /* Depth from the view-space key, mapped into clip space. The range is
-       generous because a hull is normalised to about a unit box and the scale
-       is applied in screen space, not here. */
-    gl_Position = vec4(cc.x, -cc.y, clamp(-key * 0.25, -0.99, 0.99), 1.0);
+  vec3 studio(vec3 R, vec3 L, float rough){
+    float g = 1.0 - rough;
+    vec3 c = vec3(0.020, 0.027, 0.042);
+    c += vec3(1.00, 0.90, 0.76) * pow(max(dot(R, L), 0.0), 3.0 + 40.0 * g * g) * (0.35 + 1.8 * g * g);
+    c += vec3(0.30, 0.42, 0.62) * smoothstep(0.05 - rough * 0.5, 0.95, -R.y) * 0.75;
+    float band = dot(R, vec3(0.0, -0.9165, 0.40));
+    c += vec3(0.42, 0.36, 0.32) * exp(-band * band * (3.0 + 22.0 * g)) * 0.30;
+    c += u_fill * pow(max(dot(R, normalize(vec3(u_fillDir, 0.25))), 0.0), 1.5 + 7.0 * g) * 1.6;
+    return c;
+  }
+
+  vec3 hullLight(vec3 base, float metal, float rough, vec3 n, vec3 L, float ao, float sun){
+    vec3  V  = vec3(0.0, 0.0, 1.0);
+    vec3  H  = normalize(L + V);
+    float nl = max(dot(n, L), 0.0), nv = max(n.z, 0.06), nh = max(dot(n, H), 0.0);
+    vec3  f0 = mix(vec3(0.04), base, metal);
+    float a  = rough * rough, d = nh * nh * (a * a - 1.0) + 1.0;
+    float spec = a * a / (3.1416 * d * d) * 0.25 / mix(nl * nv, 1.0, 0.35 + 0.4 * rough);
+    vec3  fr = f0 + (1.0 - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+    vec3  key = vec3(1.00, 0.94, 0.84) * 3.4 * nl * sun;
+    vec3  col = key * (base * (1.0 - 0.75 * metal) + fr * min(spec, 6.0));
+
+    // the sky, which occlusion blocks; it never blocks the sun
+    vec3 amb = vec3(0.135, 0.17, 0.235) * (0.55 - 0.45 * n.y)
+             + u_fill * max(dot(n, normalize(vec3(u_fillDir, 0.25))), 0.0) * 0.9;
+    col += base * (1.0 - 0.6 * metal) * amb * ao;
+    vec3 fe = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
+    col += studio(reflect(-V, n), L, rough) * fe * ao * (0.45 + 0.55 * sun);
+    return col;
+  }
+
+  /* Filmic, then display gamma: hulls are lit in linear light. */
+  vec3 develop(vec3 c){
+    c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
+    return pow(clamp(c, 0.0, 1.0), vec3(0.4545));
   }`;
 
-const HULL_FS = `
+/* The view of a hull: heading about the plane's normal, then the tilt, which is
+   24 degrees everywhere but dev/viewer.html. x right, y DOWN the screen, z toward
+   the viewer. */
+const HULL_TURN = `
+  uniform float u_head;
+  uniform vec2  u_tilt;          // sine and cosine of the height it is seen from
+  vec3 turn(vec3 p){
+    float c = cos(u_head), s = sin(u_head);
+    return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  }
+  vec3 toView(vec3 p){ return vec3(p.x, p.y * u_tilt.x - p.z * u_tilt.y, p.y * u_tilt.y + p.z * u_tilt.x); }`;
+
+const HULL_VIEW = `
+  attribute vec3 a_pos;
+  attribute vec3 a_mat;      // material, plate tone, occlusion; or both packed, then u, v
+  float clear(){ return abs(a_mat.x - 12.0) < 0.5 || abs(a_mat.x - 34.0) < 0.5 ? 1.0 : 0.0; }   // exhaust, or glass
+${HULL_TURN}`;
+
+const HULL_VS = `${HULL_VIEW}
+  attribute vec3 a_nrm;
+  uniform vec2  u_center, u_res;
+  uniform float u_scale;
+  uniform vec3  u_accent;
+  uniform vec3  u_matBase[37];   // HULLS.MATERIALS, unpacked
+  uniform vec3  u_matKind[37];   // metalness, roughness, emission
+  uniform mat3  u_shadow;        // view space to the sun's, scaled to clip range
+  varying vec3  v_n, v_obj, v_objN, v_base, v_kind, v_sun, v_view;
+  varying vec3  v_mat;
+  varying float v_sheet;
+  void main(){
+    vec3 p = toView(turn(a_pos)), n = toView(turn(a_nrm));
+    float k = a_mat.x + 0.5, id = mod(k, 64.0);
+    int  m = int(id);
+    v_n = n; v_view = p; v_obj = a_pos; v_objN = a_nrm; v_mat = a_mat;
+    v_sheet = 0.0;
+    if (k > 64.0) {              // off a sheet: plating, nothing, or the trim
+      v_mat.x = floor(k / 64.0) / 63.0;                       // occlusion
+      v_sheet = id < 26.0 ? 1.0 : id < 30.0 || id > 34.0 ? 2.0 : 3.0;
+    }
+    v_base = u_matBase[m]; v_kind = u_matKind[m];
+    if (m == 35) v_kind.z *= 0.35 + 0.65 * v_mat.x;          // a room is dimmer in its corners
+    if (m == 10 || m == 11 || m == 12 || m == 23 || m == 27) v_base = u_accent * u_accent;   // livery, to linear
+    v_sun = u_shadow * (p + n * 0.012) * 0.5 + 0.5;
+
+    vec2 cc = (u_center + p.xy * u_scale) / u_res * 2.0 - 1.0;
+    gl_Position = vec4(cc.x, -cc.y, clamp(-p.z * 0.25, -0.99, 0.99), 1.0);
+  }`;
+
+const HULL_FS = `#extension GL_OES_standard_derivatives : enable
   precision highp float;
-  varying vec3  v_n;
-  varying float v_m, v_t;
-  varying vec3  v_world;
+  varying vec3  v_n, v_obj, v_objN, v_base, v_kind, v_sun, v_view;
+  varying vec3  v_mat;
+  varying float v_sheet;
   uniform vec2  u_light;
   uniform vec3  u_tint;
-  uniform vec3  u_accent;   // the family's livery, from HULLS.LIVERY
-  uniform float u_lit, u_sel, u_ghost;
+  uniform float u_lit, u_sel, u_ghost, u_scale, u_time;
+  uniform sampler2D u_shadowTex;
+  uniform float u_shadowPx;      // one shadow texel
+  uniform float u_shadowSpan;    // the part of the shadow map in use
+  uniform sampler2D u_plate, u_plateN, u_trim, u_trimN;   // drawn by dev/shipyard/sheets.py
+${HULL_LIGHT}
+${HULL_TURN}
+
+  float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+  float lit(vec2 texel, float z){
+    vec4 d = texture2D(u_shadowTex, (texel + 0.5) * u_shadowPx);
+    return step(dot(d, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)), z);
+  }
+
+  /* Sixteen taps, the outer ones weighted by how far into its texel the point
+     is, so an edge slides from texel to texel instead of stepping. */
+  float sunlight(float facing){
+    float z = v_sun.z + 0.003 + 0.010 * (1.0 - facing);      // grazing light needs more, or stripes
+    vec2 q = v_sun.xy * u_shadowSpan / u_shadowPx - 0.5, b = floor(q), f = q - b;
+    float s = 0.0;
+    for (int i = -1; i <= 2; i++) for (int j = -1; j <= 2; j++) {
+      float w = (i == -1 ? 1.0 - f.x : i == 2 ? f.x : 1.0) * (j == -1 ? 1.0 - f.y : j == 2 ? f.y : 1.0);
+      s += w * lit(b + vec2(float(i), float(j)), z);
+    }
+    return s / 9.0;
+  }
+
+  /* Tilt n by a texel of a normal map. There are no tangents in the mesh: which
+     way the sheet runs across the surface is read off the screen instead. */
+  vec3 dent(vec3 n, vec2 t){
+  #ifdef GL_OES_standard_derivatives
+    vec3 px = dFdx(v_view), py = dFdy(v_view);
+    vec2 ux = dFdx(v_mat.yz), uy = dFdy(v_mat.yz);
+    vec3 a = cross(py, n), b = cross(n, px);
+    vec3 T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y;
+    float k = max(dot(T, T), dot(B, B));
+    if (k > 0.0) n = normalize(n + (T * t.x + B * t.y) / sqrt(k) * sign(dot(cross(px, py), n)));
+  #endif
+    return n;
+  }
+
+  /* Plating, the tier below the geometry: courses of plates of uneven length,
+     each a shade and a polish of its own, with a fine seam between. Projected
+     along whichever axis the face points, and faded out while a plate is under a
+     few pixels. Quiet on purpose; loud plating is brickwork. */
+  float plating(vec2 uv, float per, float dark, inout float rough){
+    float px = u_scale / per;
+    float on = smoothstep(6.0, 18.0, px);
+    if (on <= 0.0) return 1.0;
+    uv *= per;
+    float row = floor(uv.y), len = 0.22 + 0.5 * hash2(vec2(row, 8.0));
+    uv.x = uv.x * len + hash2(vec2(row, 3.0)) * 7.0;
+    float h = hash2(vec2(floor(uv.x), row));
+    vec2  f = fract(uv), e = min(f, 1.0 - f) * vec2(px / len, px);
+    float seam = smoothstep(0.3, 1.3, min(e.x, e.y));
+    rough = clamp(rough + (h - 0.5) * 0.16 * on, 0.08, 1.0);
+    return mix(1.0, (0.92 + 0.16 * h) * mix(dark, 1.0, seam), on);
+  }
 
   void main(){
+    float m = v_mat.x;
     vec3 n = normalize(v_n);
-    vec3 L = normalize(vec3(u_light, 0.42));
-    float m = v_m;
-
-    /* The same palette dev/bake.js bakes, so near and far hulls agree.
-       0 hull · 1 panel · 2 strut · 3 fitting · 4 window · 5 dish
-       6 solar · 7 radiator · 8 nozzle throat · 9 radiator tube */
-    float alb = 0.86; vec3 hue = vec3(1.0); float emit = 0.0; float gloss = 0.25;
-    if (m > 0.5 && m < 1.5) { alb = 0.50; }
-    else if (m > 1.5 && m < 2.5) { alb = 0.68; gloss = 0.45; }
-    else if (m > 2.5 && m < 3.5) { alb = 1.00; gloss = 0.60; }
-    else if (m > 3.5 && m < 4.5) { alb = 0.30; hue = vec3(1.00, 0.84, 0.55); emit = 1.0; }
-    else if (m > 4.5 && m < 5.5) { alb = 0.80; gloss = 0.10; }
-    else if (m > 5.5 && m < 6.5) { alb = 0.12; hue = vec3(0.30, 0.36, 0.78); gloss = 0.7; }
-    else if (m > 6.5 && m < 7.5) { alb = 0.95; gloss = 0.05; }
-    else if (m > 7.5 && m < 8.5) { alb = 0.20; hue = vec3(1.00, 0.58, 0.22); emit = 1.0; }
-    else if (m > 8.5 && m < 9.5)  { alb = 0.62; hue = vec3(1.00, 0.58, 0.22); emit = 0.10; }
-    /* Livery. A painted band, so it is lit like paint and not like a lamp —
-       the whole point is that it is quieter than the shape it sits on. */
-    else if (m > 9.5 && m < 10.5) { alb = 0.72; hue = u_accent; }
-    else if (m > 10.5 && m < 11.5){ alb = 0.20; hue = u_accent; emit = 1.0; }
-    /* PLUME, and note the explicit bound. This used to be a bare else, which
-       material 0, plain HULL, reaches — because it fails every test above:
-       it is not > 0.5. Every hull triangle in the fleet was therefore being
-       drawn as translucent additive exhaust, which is why the ships went
-       see-through. A default branch in a chain that tests for exact ids is a
-       trap; the ids have to be closed at both ends. */
-    else if (m > 11.5) {
-      /* Emissive, and it never takes light — nothing shades exhaust. v_t
-         carries the ramp along its length, in the slot the plate tone uses,
-         because a plume has no plating to vary. Alpha rides the same ramp so
-         it dissolves into the sky instead of ending. */
-      float f = clamp(v_t, 0.0, 1.0);
-      gl_FragColor = vec4(u_accent * f * 1.35 * u_lit * u_ghost, f * 0.72 * u_ghost);
+    if (v_sheet < 0.5 && m > 11.5 && m < 12.5) {
+      /* Exhaust. Nothing shades it; it is brightest where you look through the
+         most of it, which is the middle, and gone by the end of its ramp. */
+      if (n.z <= 0.0) discard;                 // the far side, seen through the near
+      float f = clamp(v_mat.y, 0.0, 1.0) * smoothstep(0.0, 0.85, n.z);
+      f *= 0.90 + 0.10 * sin(u_time * 31.0 + v_obj.x * 40.0);
+      vec3 c = mix(v_base, vec3(1.0), f * f * 0.7);
+      gl_FragColor = vec4(develop(c * 1.6) * u_lit * u_ghost, f * 0.85 * u_lit * u_ghost);
+      return;
+    }
+    if (v_sheet < 0.5 && m > 33.5) {
+      /* A window pane: nothing but what it reflects, over what is behind it. */
+      if (n.z <= 0.0) discard;
+      vec3  r = hullLight(v_base, v_kind.x, v_kind.y, n, normalize(vec3(u_light, 0.42)), 1.0, 1.0);
+      float a = clamp(0.07 + 1.6 * max(r.r, max(r.g, r.b)), 0.0, 0.92);
+      gl_FragColor = vec4(develop(r / a) * u_lit * u_ghost, a * u_ghost);
       return;
     }
 
-    /* Per-plate tonal variation, computed PER TRIANGLE on the CPU with the
-       baker's own hash and interpolated flat across the face. Hashing the
-       fragment's position instead — which is what this did first — gives a
-       different value at every pixel, so at any real zoom the hull came out
-       covered in grain rather than plating. A plate is flat; its tone has to
-       be flat with it. */
-    /* Halved against the baked path on purpose. The same +/-12% swing that
-       reads as quiet plating under the baker's shading is loud here, because
-       this pass has no environment term to sit it against — on a big flat
-       face like the ring's it came out as a chequerboard. */
-    alb *= mix(1.0, v_t, 0.28);
+    vec3  base = v_base * mix(vec3(1.0), u_tint * 1.25, 0.40);
+    float metal = v_kind.x, rough = v_kind.y, emit = v_kind.z;
+    float ao = clamp(v_mat.z * 1.25, 0.08, 1.0);
+    vec3  glow = v_base * emit;
+    bool  sheet = v_sheet > 0.5;
+    if (sheet) {
+      ao = v_mat.x;
+      vec4 c = vec4(1.0, 1.0, 1.0, 0.5), d = vec4(0.5, 0.5, 1.0, 1.0);
+      if (v_sheet < 1.5) {
+        c = texture2D(u_plate, v_mat.yz); d = texture2D(u_plateN, v_mat.yz);
+        c.rgb *= 0.90 + 0.16 * texture2D(u_plate, v_mat.yz * 0.13 + 0.37).a;    // no two plates alike
+      } else if (v_sheet > 2.5) { c = texture2D(u_trim, v_mat.yz); d = texture2D(u_trimN, v_mat.yz); }
+      base *= c.rgb * c.rgb;
+      rough = clamp(rough + (c.a - 0.5) * 0.5, 0.12, 1.0);
+      n = dent(n, (d.rg * 2.0 - 1.0) * 1.2);
+      ao *= d.b;
+    } else base *= mix(1.0, v_mat.y, 0.7);
 
-    float dif = max(dot(n, L), 0.0);
-    float amb = 0.26 + 0.10 * n.z;
-    float v   = alb * (amb + 0.98 * dif);
+    vec3 an = abs(v_objN);
+    vec2 uv = an.z > an.x && an.z > an.y ? v_obj.xy : an.y > an.x ? v_obj.xz : v_obj.yz;
+    if (emit <= 0.0 && !sheet) {
+      if (m > 5.5 && m < 6.5) {
+        // photovoltaic: fine cells with silver fingers between them
+        vec2 e = abs(fract(uv * 34.0) - 0.5);
+        float on = smoothstep(4.0, 12.0, u_scale / 34.0);
+        base = mix(base, vec3(0.10, 0.12, 0.17), on * smoothstep(0.43, 0.48, max(e.x, e.y)));
+      } else if (m > 12.5) {
+        // blanket: crinkled, so the highlight breaks into glints
+        vec2 q = uv * 60.0;
+        float a = hash2(floor(q)), b = hash2(floor(q.yx * 0.7 + 9.0));
+        n = normalize(n + (vec3(a, b, 0.5) - 0.5) * 0.55 * smoothstep(1.5, 5.0, u_scale / 60.0));
+      } else {
+        base *= plating(uv, 9.0, 0.60, rough) * plating(uv + 3.7, 38.0, 0.82, rough);
+      }
+    }
 
-    /* A tight specular, which is most of what says metal. */
-    vec3  V = vec3(0.0, 0.0, 1.0);
-    vec3  H = normalize(L + V);
-    /* Narrow, and weak. A broad specular on the large flat faces this fleet
-       is made of takes an entire panel to the ceiling at once, and everything
-       painted on it — plating, panel lines — disappears into the white. */
-    v += gloss * pow(max(dot(n, H), 0.0), 64.0) * 0.55;
-
-    vec3 col = mix(vec3(v), v * u_tint, 0.45);
-    if (hue.r + hue.g + hue.b < 2.99) col = mix(col, v * hue * 1.9, 0.85);
-    col += hue * emit * (0.55 + 0.45 * u_lit);
-    col *= u_lit;
-    col += vec3(0.22, 0.74, 0.97) * u_sel * 0.16 * (1.0 - 0.55 * dif);
+    vec3  L = normalize(vec3(u_light, 0.42));
+    float sun = sunlight(max(dot(n, L), 0.0));
+    vec3  col = hullLight(base, metal, rough, n, L, ao, sun);
+    col += glow;
+    col = develop(col) * u_lit;
+    col += vec3(0.22, 0.74, 0.97) * u_sel * 0.10 * (1.0 - n.z);   // selection rims the hull
     gl_FragColor = vec4(col * u_ghost, u_ghost);
+  }`;
+
+/* The same hull seen from the sun, depth only, packed into RGBA because WebGL1
+   promises no depth textures. */
+const SHADOW_VS = `${HULL_VIEW}
+  uniform mat3 u_shadow;
+  varying float v_depth;
+  varying float v_skip;
+  void main(){
+    vec3 q = u_shadow * toView(turn(a_pos));
+    v_depth = q.z * 0.5 + 0.5;
+    v_skip = clear();          // casts nothing
+    gl_Position = vec4(q.xy, -q.z, 1.0);
+  }`;
+
+const SHADOW_FS = `
+  precision highp float;
+  varying float v_depth;
+  varying float v_skip;
+  void main(){
+    if (v_skip > 0.5) discard;
+    vec4 e = fract(min(v_depth, 0.9999) * vec4(1.0, 255.0, 65025.0, 16581375.0));
+    gl_FragColor = e - e.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0);
   }`;
 
 const FS = `
@@ -183,13 +320,41 @@ const FS = `
   varying vec2  v_uv;
   uniform vec2  u_light;
   uniform vec3  u_tint;
-  uniform float u_kind, u_spin, u_lit, u_seed, u_sel, u_ghost, u_focusAlpha;
+  uniform float u_kind, u_lit, u_seed, u_sel, u_ghost, u_focusAlpha;
   uniform float u_style;    // SURFACE_ID from fleet.js
   uniform float u_atmo;     // 0 = airless, 1 = thick atmosphere
   uniform float u_detail;   // screen coverage 0..1 — more surface detail up close
   uniform float u_arch;     // station archetype, ARCH_ID from fleet.js
   uniform float u_craft;    // craft hull, CRAFT_ID from fleet.js
   uniform float u_angle;    // heading, from the body's own velocity
+
+  /* The body's own frame, spin included: rows are the direction of longitude
+     90 east, the north pole, and longitude 0. View space is x right, y DOWN,
+     z toward the viewer, so this is also where the flip to north-up happens. */
+  uniform mat3  u_body;
+
+  /* ── surface maps ────────────────────────────────────────────────────────
+     Worlds somebody has photographed wear the photograph (src/maps/, listed in
+     fleet.js MAPS). The procedural surfaces below are the fallback, the only
+     answer for a host with a name of its own, and the fine detail a 2048px map
+     runs out of when a body fills the screen. */
+  uniform float u_map;      // 0 = no map, or not loaded yet
+  uniform float u_aux;      // 1 = u_mapAux holds lights / cloud / water
+  uniform float u_bump;     // how much of the map's shading to believe as relief
+  uniform float u_cloud;    // cloud deck drift, in turns
+  uniform sampler2D u_mapTex, u_mapAux;
+  uniform vec2  u_ring;     // inner and outer radius in body radii; 0 = no ring
+  uniform sampler2D u_ringTex;
+
+  /* The longitude seam. fract() jumps from 1 to 0 there, the GPU reads that
+     jump as extreme minification and samples the smallest mip, which draws a
+     one-pixel meridian down the planet. So read twice with the jump on opposite
+     sides of the world and keep whichever is far from its own. */
+  vec4 globe(sampler2D s, vec2 uv){
+    float a = fract(uv.x), b = fract(uv.x + 0.5) - 0.5;
+    return mix(texture2D(s, vec2(b, uv.y)), texture2D(s, vec2(a, uv.y)),
+               step(0.25, a) * step(a, 0.75));
+  }
 
   /* ── the baked hull atlas ────────────────────────────────────────────────
      Stations and craft are rendered from sprites baked by dev/bake.js out of
@@ -199,13 +364,9 @@ const FS = `
      nothing until its textures land is worse than one that draws a simpler
      glyph and sharpens.
 
-     Albedo carries four channels, not a picture: R albedo, G ambient
-     occlusion, B accent id, A coverage. The shape lives in the NORMAL map,
-     in view space, which is what lets the chart's own sun light a hull — bake
-     a lit sprite and every station is lit from the same direction forever,
-     which reads as a sticker the moment two of them sit either side of the
-     star. */
-  uniform vec3  u_accent;   // the family's livery, from HULLS.LIVERY
+     It is not a picture of a lit ship. One sheet is base colour, the other the
+     view-space normal, so the chart's own sun lights every hull; bake a lit
+     sprite and two stations either side of the star are lit from the same way. */
   uniform sampler2D u_alb, u_nrm;
   uniform vec4  u_cell;     // xy = cell origin in uv, zw = cell size in uv
   uniform float u_hull;     // 0 = atlas not ready for this body, use the SDF
@@ -214,6 +375,8 @@ const FS = `
      same value — the glyph branches need it to know how big a screen pixel is
      in UV units, for antialiasing. */
   uniform float u_radius;
+
+${HULL_LIGHT}
 
   float sdBox(vec2 p, vec2 b){ vec2 q = abs(p) - b;
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
@@ -377,7 +540,9 @@ const FS = `
     float r = sqrt(rr);
     float z = sqrt(max(0.0, 1.0 - rr));
     vec3  N = vec3(v_uv.x, v_uv.y, z);
-    vec3  L = normalize(vec3(u_light, 0.10));
+    /* Leaning toward the viewer, so a world shows more day than night. Edge-on
+       light put exactly half of every surface in the dark. */
+    vec3  L = normalize(vec3(u_light, 0.34));
 
     /* ── hulls, from the atlas ─────────────────────────────────────────
        Everything a station or craft needs is in two texture reads. Craft are
@@ -392,44 +557,20 @@ const FS = `
       if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) discard;
       vec2 uv = u_cell.xy + q * u_cell.zw;
 
+      /* Colour and coverage in one sheet; view-space normal, occlusion and
+         emission in the other. Same lighting as the live mesh, less its shadows. */
       vec4 A = texture2D(u_alb, uv);
       float cov = A.a;
       if (cov <= 0.02) discard;
-      vec4 Nt = texture2D(u_nrm, uv);
-      vec3 n  = normalize(Nt.xyz * 2.0 - 1.0);
-
-      /* The chart's own sun, leaning a little toward the viewer so a hull is
-         never completely flat-on to its own light. */
-      vec3  L   = normalize(vec3(u_light, 0.42));
-      float dif = max(0.0, dot(n, L));
-      float ao  = A.g;
-      /* AO multiplies the AMBIENT, never the key. Occlusion blocks the sky; it
-         does not block the sun, and applying it to everything is the usual way
-         baked AO ends up looking like dirt. */
-      float v = A.r * (0.30 * ao + 1.20 * dif * (0.35 + 0.65 * ao));
-
-      /* Neutral, then tinted by the body — the atlas is baked colourless so
-         the fleet keeps one palette and a hull belongs to its world. */
-      vec3 col = mix(vec3(v), v * u_tint, 0.45);
-
-      /* Accent ids: a hue a material carries whether or not it emits. Windows
-         and exhaust glow; solar cells only tint. */
-      float acc = floor(A.b * 255.0 / 24.0 + 0.5);
-      vec3  hue = vec3(1.0);
-      if (acc > 0.5 && acc < 1.5) hue = vec3(1.00, 0.84, 0.55);   // window
-      else if (acc > 1.5 && acc < 2.5) hue = vec3(1.00, 0.58, 0.22); // hot metal
-      else if (acc > 4.5 && acc < 5.5) hue = vec3(0.30, 0.36, 0.78); // solar
-      else if (acc > 5.5) hue = u_accent;                            // livery
-      if (acc > 0.5) col = mix(col, v * hue * 1.9, 0.85);
-      col += hue * Nt.a * (0.55 + 0.45 * u_lit);                   // emissive
-
-      col *= u_lit;
-      /* Selection has to be far gentler here than on the glyphs. The same
-         0.55 flood was tuned against a silhouette a few pixels across; on a
-         hull that fills the screen it washed the entire sprite cyan and threw
-         away every bit of the shading. Lift the unlit side rather than the
-         whole thing, so selection reads as a light on the ship. */
-      col += vec3(0.22, 0.74, 0.97) * u_sel * 0.16 * (1.0 - 0.55 * dif);
+      vec4  Nt = texture2D(u_nrm, uv);
+      vec3  n  = vec3(Nt.xy * 2.0 - 1.0, 0.0);
+      n.z = sqrt(max(0.02, 1.0 - dot(n.xy, n.xy)));
+      vec3  base = A.rgb * A.rgb;
+      vec3  L    = normalize(vec3(u_light, 0.42));
+      vec3  col  = hullLight(base * mix(vec3(1.0), u_tint * 1.25, 0.40), 0.55, 0.45,
+                             normalize(n), L, Nt.b, 1.0);
+      col = develop(col + base * Nt.a * 2.0) * u_lit;
+      col += vec3(0.22, 0.74, 0.97) * u_sel * 0.10 * (1.0 - n.z);
       gl_FragColor = vec4(col * u_ghost, cov * u_ghost);
       return;
     }
@@ -629,25 +770,46 @@ const FS = `
 
     /* stars — emissive, no terminator */
     if (u_kind < 0.5) {
+      if (u_map > 0.5) {
+        /* A photosphere: granulation from the map, darkened toward the limb as
+           a ball of gas is, with the corona outside it. It never takes light,
+           and never shows a terminator. */
+        const float DISC = 0.66;
+        float q = r / DISC;
+        float corona = pow(clamp((1.0 - r) / (1.0 - DISC), 0.0, 1.0), 2.4);
+        vec3  halo = mix(u_tint, vec3(1.0, 0.93, 0.80), corona);
+        float edge = 1.0 - smoothstep(0.985, 1.0 + 1.5 / max(u_radius, 1.0), q);
+        float mu = sqrt(max(0.0, 1.0 - q * q));
+        vec3  d  = u_body * vec3(v_uv / DISC, mu);
+        vec2  uv = vec2(atan(d.x, d.z) / 6.2831853 + 0.5,
+                        0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.1415927);
+        vec3  g  = globe(u_mapTex, uv).rgb;
+        // two decks sliding past each other, so the surface churns in place
+        g = mix(g, globe(u_mapTex, uv + vec2(0.37 + u_cloud * 3.0, 0.0)).rgb, 0.5);
+        float heat = dot(g, vec3(0.45, 0.40, 0.15));
+        vec3  sun  = mix(vec3(0.98, 0.55, 0.18), vec3(1.0, 0.93, 0.74), heat);
+        sun = mix(vec3(0.93, 0.42, 0.10), sun, 0.25 + 0.75 * mu) * (0.80 + 0.28 * mu);
+        gl_FragColor = vec4(mix(halo, sun, edge),
+                            max(edge, corona * 0.55) * u_focusAlpha);
+        return;
+      }
       float core = smoothstep(1.0, 0.0, r);
       vec3  c = mix(u_tint, vec3(1.0), pow(core, 2.6));
       gl_FragColor = vec4(c, min(1.0, pow(core, 1.35) * 1.7) * u_focusAlpha);
       return;
     }
 
-    float lon = atan(N.x, N.z) + u_spin;
-    float lat = asin(clamp(N.y, -1.0, 1.0));
-    vec2  uv  = vec2(lon, lat);
+    /* The surface point as a direction in the body's own frame. Everything
+       below, painted or photographed, is addressed through this, so a tilted
+       pole tilts the bands, the craters and the coastlines together. */
+    vec3  dir = u_body * N;
+    float lon = atan(dir.x, dir.z);
+    float lat = asin(clamp(dir.y, -1.0, 1.0));
     float sd  = u_seed;
     vec3  surf;
     float rough = 1.0;      // how hard the terminator falls
     float gloss = 0.0;      // specular strength
-
-    /* The same point as uv, but as a direction in the body's own frame —
-       spun about the pole rather than slid along a texture axis. This is what
-       the 3D crater field is sampled with. */
-    float cs = cos(u_spin), sn = sin(u_spin);
-    vec3  dir = vec3(N.x * cs + N.z * sn, N.y, N.z * cs - N.x * sn);
+    float cityl = 0.0;      // lights on the night side, terra's map only
 
     /* Surface relief, in body space, accumulated by whichever branch runs. It
        becomes a normal at the end — that is the whole point of computing a
@@ -675,12 +837,66 @@ const FS = `
     vec4  terr = vec4(0.0);
     if (u_kind > 0.5 && u_kind < 1.5) {
       terr = vec4(0.0);                       // gas giants get theirs from bands
-    } else if (u_kind < 4.5) {
+    } else if (u_kind < 4.5 && u_map < 0.5) {
       terr = terrain3(dir, 3.4, sd, tOct);
     }
     float tval = terr.x;                      // 0..1-ish, for albedo
 
-    if (u_kind < 1.5) {
+    if (u_map > 0.5) {
+      vec2 uv = vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927);
+      surf = globe(u_mapTex, uv).rgb;
+      rough = u_kind < 1.5 ? 0.55 : 1.0;
+      if (u_kind < 1.5) surf *= 0.84;        // published near white; leave headroom
+
+      /* Relief. The map is a photograph, so its brightness already carries the
+         terrain; reading its slope as a height makes that terrain answer THIS
+         chart's sun instead of the one it was photographed under. */
+      vec3 east  = normalize(vec3(dir.z, 0.0, -dir.x) + vec3(1e-5, 0.0, 0.0));
+      vec3 north = cross(dir, east);
+      if (u_bump > 0.0) {
+        const vec3 LUM = vec3(0.30, 0.59, 0.11);
+        vec2 e = vec2(1.0 / 1024.0, 1.0 / 512.0);
+        float here = dot(surf, LUM);
+        float de = dot(globe(u_mapTex, uv + vec2(e.x, 0.0)).rgb, LUM) - here;
+        float dn = dot(globe(u_mapTex, uv - vec2(0.0, e.y)).rgb, LUM) - here;
+        relief = (east * de + north * dn) * 90.0;
+        bump = u_bump;
+      }
+
+      /* Past the map's own resolution, carry on with invented detail finer than
+         anything it holds: grit on rock, filaments along a gas giant's bands. */
+      float near = smoothstep(0.18, 0.75, u_detail);
+      if (near > 0.0) {
+        if (u_kind < 1.5) {
+          surf *= 1.0 + near * 0.16 * (fbm(vec2(lon * 9.0 + sd, lat * 95.0)) - 0.5);
+        } else if (u_bump > 0.0) {
+          /* Low over a world, with a station framed, one texel of the map covers
+             a patch of screen. Its slope is then only the shape of the filter, so
+             let it go and shade ground finer than the map instead: the same grit
+             at a higher pitch, and dimmed, because it is the backdrop now. */
+          float low = smoothstep(4.0, 16.0, u_radius * 6.2831853 / 2048.0);
+          vec4 grit = terrain3(dir, low > 0.5 ? 330.0 : 46.0, sd, 2.0);
+          float seen = low > 0.5 ? smoothstep(0.5, 1.0, low) : near * (1.0 - smoothstep(0.0, 0.5, low));
+          surf  *= 1.0 + seen * 0.20 * (grit.x - 0.5);
+          surf  *= 1.0 - 0.62 * low;
+          relief = relief * (1.0 - 0.9 * low) + grit.yzw * seen * (low > 0.5 ? 0.065 : 0.55);
+        }
+      }
+      terr = vec4(0.0);
+
+      if (u_aux > 0.5) {
+        vec3  aux   = globe(u_mapAux, uv).rgb;
+        float cloud = globe(u_mapAux, uv + vec2(u_cloud, 0.0)).g;
+        cloud = smoothstep(0.10, 0.85, cloud);
+        // the day map's sea is a poster blue; from orbit it is nearly black
+        surf  = mix(surf, surf * vec3(0.42, 0.46, 0.50), aux.b);
+        surf  = mix(surf, vec3(0.95, 0.96, 0.98), cloud * 0.88);
+        gloss = aux.b * (1.0 - cloud) * 0.60;
+        bump *= (1.0 - aux.b) * (1.0 - cloud);
+        cityl = aux.r * (1.0 - cloud * 0.75);
+      }
+      if (u_style > 1.5 && u_style < 2.5) gloss = 0.16;       // ice
+    } else if (u_kind < 1.5) {
       /* ── gas giant ── bands from latitude, curdled by domain warping, with
          vortex chains riding the shear lines rather than one stamped oval */
       /* What makes a gas giant read is SHEAR, not stripes. Neighbouring bands
@@ -871,14 +1087,12 @@ const FS = `
        texture. Tilting the normal gives every pit a lit wall and a shadowed
        one, and the sense of a solid comes free from the lighting already here.
 
-       The gradient arrives in body space, so it is spun back into view space
+       The gradient arrives in body space, so it is turned back into view space
        before use, and its radial component is projected out — only the part
        along the surface can tilt a normal. */
     vec3 total = relief * bump + terr.yzw * 0.62;
     if (dot(total, total) > 0.0) {
-      vec3 gv = vec3(total.x * cs - total.z * sn,
-                     total.y,
-                     total.x * sn + total.z * cs);
+      vec3 gv = total * u_body;      // a rotation, so this is its inverse
       gv -= N * dot(gv, N);
       /* Fade the perturbation out at the limb. There the true normal is nearly
          edge-on and a tilt of any size flips it through the silhouette, which
@@ -895,6 +1109,18 @@ const FS = `
     float diff = max(ndl, 0.0);
     float term = smoothstep(0.0, 0.30 * rough, diff);
 
+    /* A ring's shadow. Walk from the surface toward the sun; if that crosses
+       the ring plane between the ring's edges, the ring's own opacity there is
+       how much sun is lost, so the gaps show up as bright lines. */
+    if (u_ring.y > 0.0) {
+      vec3  pole = vec3(0.0, 1.0, 0.0) * u_body;
+      vec3  flat_ = normalize(vec3(v_uv, z));
+      float k = -dot(flat_, pole) / dot(L, pole);
+      float q = (length(flat_ + L * k) - u_ring.x) / (u_ring.y - u_ring.x);
+      if (k > 0.0 && q > 0.0 && q < 1.0)
+        term *= 1.0 - 0.80 * texture2D(u_ringTex, vec2(q, 0.5)).a;
+    }
+
     /* AMBIENT MUST NOT CARRY PAINTED RELIEF.
        Much of what is in surf is not albedo at all — the crater passes above
        write their shading into it (that is what PAINT means), because a bowl
@@ -909,7 +1135,11 @@ const FS = `
     vec3  night = mix(surf, u_tint * 0.85, 0.72);
     vec3  col   = surf * term * 1.04 + night * 0.10;
 
-    /* specular — only ice gets a highlight */
+    /* Cities, on the side that needs them. They go through u_lit with the rest
+       of the body further down: when a host is dark, so are its cities. */
+    col += vec3(1.00, 0.76, 0.42) * cityl * (1.0 - smoothstep(-0.10, 0.12, ndl)) * 1.25;
+
+    /* specular — only ice and open water get a highlight */
     if (gloss > 0.0) {
       vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
       col += vec3(0.85, 0.93, 1.0) * pow(max(dot(N, H), 0.0), 42.0) * gloss * term;
@@ -924,7 +1154,8 @@ const FS = `
          hairline at the very edge; 1.7 lets the haze reach into the disc the
          way it actually does, and the ground fades into it near the edge. */
       float air  = pow(1.0 - z, 1.7);
-      vec3  sky  = mix(vec3(0.42, 0.60, 0.95), u_tint, 0.30);
+      // a gas giant's haze is its own cloud, not blue sky
+      vec3  sky  = mix(vec3(0.42, 0.60, 0.95), u_tint, u_kind < 1.5 ? 0.88 : 0.30);
       vec3  warm = vec3(1.00, 0.68, 0.40);   // gold, not rust
 
       /* Sunset. Light reaching the terminator has taken the longest path
@@ -954,8 +1185,58 @@ const FS = `
 
     if (u_sel > 0.01) {
       float rim = smoothstep(0.86, 1.0, r);
-      col += vec3(0.22, 0.74, 0.97) * rim * u_sel * 0.85;
+      /* Loud on a speck, gone on a framed world: by then the reticle marks it,
+         and a wide cyan rim only hides the thing you asked to look at. */
+      col += vec3(0.22, 0.74, 0.97) * rim * u_sel * 0.85
+             * (1.0 - smoothstep(0.03, 0.16, u_detail));
     }
 
     gl_FragColor = vec4(col, smoothstep(1.0, 0.982, r) * u_focusAlpha);
+  }`;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THE RINGS — a flat annulus in the planet's equatorial plane.
+
+   Drawn twice, the far half before its planet and the near half after, which
+   is the whole of the occlusion. Colour and opacity come from a strip read
+   along the radius, so a photographed ring and one described as a few bands in
+   fleet.js are the same thing by the time they get here.
+   ───────────────────────────────────────────────────────────────────────── */
+
+const RING_VS = `
+  attribute vec2 a_quad;
+  uniform vec2  u_center, u_res, u_ring;
+  uniform float u_radius;
+  varying vec2  v_uv;
+  void main(){
+    v_uv = a_quad * u_ring.y;
+    vec2 c = ((u_center + v_uv * u_radius) / u_res) * 2.0 - 1.0;
+    gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+  }`;
+
+const RING_FS = `
+  precision highp float;
+  varying vec2  v_uv;
+  uniform vec2  u_ring, u_light;
+  uniform vec3  u_pole;       // ring normal in view space
+  uniform float u_half;       // +1 near half, -1 far half
+  uniform float u_lit, u_alpha;
+  uniform sampler2D u_ringTex;
+
+  void main(){
+    /* Orthographic, so the depth of the ring plane under this pixel is one
+       division. The sign of that depth is which half we are on. */
+    float z = -dot(v_uv, u_pole.xy) / u_pole.z;
+    if (z * u_half < 0.0) discard;
+    vec3  X = vec3(v_uv, z);
+    float q = (length(X) - u_ring.x) / (u_ring.y - u_ring.x);
+    if (q < 0.0 || q > 1.0) discard;
+    vec4 c = texture2D(u_ringTex, vec2(q, 0.5));
+
+    /* The planet's shadow is a cylinder behind it, with a slightly soft edge. */
+    vec3  L = normalize(vec3(u_light, 0.34));
+    float along = dot(X, L);
+    float shade = along < 0.0 ? smoothstep(0.96, 1.03, length(X - L * along)) : 1.0;
+
+    gl_FragColor = vec4(c.rgb * (0.05 + 0.95 * shade) * u_lit, c.a * u_alpha);
   }`;
