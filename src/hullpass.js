@@ -28,7 +28,7 @@ function makeHullPass(gl, compile) {
      corner of it, so twenty stations on screen do not cost twenty full clears. */
   const SIZE = 2048;
   const tex = gl.createTexture(), fbo = gl.createFramebuffer(), depth = gl.createRenderbuffer();
-  gl.activeTexture(gl.TEXTURE5);
+  gl.activeTexture(gl.TEXTURE6);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIZE, SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST],
@@ -45,20 +45,22 @@ function makeHullPass(gl, compile) {
   gl.useProgram(prog);
   gl.uniform3fv(HU.u_matBase, HULLS.MATERIALS.flatMap(m => m.base));
   gl.uniform3fv(HU.u_matKind, HULLS.MATERIALS.flatMap(m => [m.metal, m.rough, m.emit]));
-  gl.uniform1i(HU.u_shadowTex, 5);
-  // the sheets every modelled hull shares, on units 6 to 9, a grey dot until they load
+  gl.uniform1i(HU.u_shadowTex, 6);
+  /* The sheets every modelled hull shares, a grey dot until they load. WebGL promises
+     only eight texture units, so these take 2 to 5, which the worlds use as well:
+     each side binds its own again before it draws. */
   const SHEETS = ["plate", "plate-n", "trim", "trim-n"];
   const sheets = SHEETS.map((name, i) => {
     const t = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE6 + i);
+    gl.activeTexture(gl.TEXTURE2 + i);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
       new Uint8Array(i % 2 ? [128, 128, 255, 255] : [235, 235, 235, 128]));
-    gl.uniform1i(HU["u_" + name.replace("-n", "N")], 6 + i);
+    gl.uniform1i(HU["u_" + name.replace("-n", "N")], 2 + i);
     return t;
   });
   gl.activeTexture(gl.TEXTURE0);
-  let dressed = null;
+  const dressed = {};              // directory -> the sheets on their way from it
   gl.uniform1f(HU.u_shadowPx, 1 / SIZE);
 
   const S = HULLS.STRIDE * 4, sunFrame = new Float32Array(9);
@@ -79,7 +81,7 @@ function makeHullPass(gl, compile) {
   const dress = (at) => Promise.all(SHEETS.map(async (name, i) => {
     const blob = await (await get(`${at}ships/${name}.webp`)).blob();
     const img = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
-    gl.activeTexture(gl.TEXTURE6 + i);
+    gl.activeTexture(gl.TEXTURE2 + i);
     gl.bindTexture(gl.TEXTURE_2D, sheets[i]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     img.close();
@@ -96,8 +98,8 @@ function makeHullPass(gl, compile) {
        too. Rejects when any is missing, and the caller builds the hull instead. */
     async model(name, at) {
       const bin = get(`${at}ships/${name}.bin`).then(r => new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-      dressed ||= dress(at).catch(e => { dressed = null; throw e; });
-      return upload(HULLS.modelMesh(new Uint8Array((await Promise.all([bin, dressed]))[0])));
+      dressed[at] ||= dress(at).catch(e => { dressed[at] = null; throw e; });
+      return upload(HULLS.modelMesh(new Uint8Array((await Promise.all([bin, dressed[at]]))[0])));
     },
 
     drop(mesh) { gl.deleteBuffer(mesh.buf); },
@@ -147,6 +149,8 @@ function makeHullPass(gl, compile) {
          distances, and the chart has already decided their order. */
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(prog);
+      sheets.forEach((t, i) => { gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+      gl.activeTexture(gl.TEXTURE0);
       gl.uniform1f(HU.u_shadowSpan, span);
       gl.uniformMatrix3fv(HU.u_shadow, false, sunFrame);
       gl.uniform2f(HU.u_center, o.x, o.y);

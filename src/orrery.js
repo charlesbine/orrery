@@ -398,7 +398,7 @@
   const atlas = { ready: false, alb: null, nrm: null, cells: null };
 
   /* A device that cannot hold the sheet gets the glyphs instead. The atlas is
-     2816px on its long side and the WebGL floor is 2048 — plenty of older
+     3072px on its long side and the WebGL floor is 2048 — plenty of older
      mobile GPUs stop there, and binding an oversized texture does not fail
      loudly, it silently samples black. Checking costs one call at startup. */
   const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -612,8 +612,7 @@
   /* Modelled hulls, by name: a mesh, null while it loads, false if it cannot. The
      big ones are 14 MB on the GPU, so past a few, those out of view are let go. */
   const models = new Map(), MODELS_KEPT = 8;
-  function keepModel(name, mesh) {
-    models.set(name, mesh);
+  function dropModels() {
     const held = [...models].filter(([, m]) => m).sort(([, a], [, b]) => a.seen - b.seen);
     for (const [old, m] of held.slice(0, -MODELS_KEPT))
       if (m.seen < frameNo - 60) { hullPass.drop(m); models.delete(old); }
@@ -624,7 +623,7 @@
       if (!models.has(name)) {
         models.set(name, null);
         hullPass.model(name, "").catch(() => hullPass.model(name, "src/"))
-          .then(m => { m.seen = frameNo; keepModel(name, m); }, () => models.set(name, false));
+          .then(m => { m.seen = frameNo; models.set(name, m); }, () => models.set(name, false));
       }
       const mesh = models.get(name);
       if (mesh) mesh.seen = frameNo;
@@ -1198,7 +1197,7 @@
       gl.uniform1i(U.u_nrm, 1);
     }
     drawnBodies = 0;
-    frameNo++;
+    if (++frameNo % 60 === 0) dropModels();
 
     /* Painter's order, far side of the plane first. Sorted IN PLACE in a
        persistent array: bodies move a fraction of a pixel between frames, so
