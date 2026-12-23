@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orrery ship viewer</title>
+<!--
+  viewer.html: one ship at a time, from any side, drawn by the chart's own code.
+
+      python3 -m http.server 8000
+      open http://localhost:8000/dev/viewer.html#ring-0
+
+  Clay and Wireframe draw the same mesh with its paint and normal map off, which
+  is how to tell a fault in the mesh from a fault in the texture. For many hulls
+  side by side, use forge.html.
+-->
+<style>
+  :root { color-scheme:dark; --void:#05070d; --ice:#cfe3f2; --muted:#8fa3ba; --accent:#38bdf8; --hair:rgba(207,227,242,.16); }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--void); color:var(--ice); overflow:hidden; display:flex; flex-direction:column;
+         font:14px/1.45 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+  #stage { position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:none; }
+  #stage:active { cursor:grabbing; }
+  header, footer { position:relative; background:var(--void); }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px 32px;
+           padding:16px 24px; border-bottom:1px solid var(--hair); }
+  h1 { font-size:26px; line-height:1.15; font-weight:600; letter-spacing:-.01em; margin:0 0 4px; }
+  p { margin:0; color:var(--muted); }
+  #controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+  #controls label { cursor:pointer; }
+  fieldset { display:flex; gap:18px; border:0; margin:0; padding:0; }
+  fieldset label { color:var(--muted); padding:6px 0; border-bottom:2px solid transparent; }
+  fieldset label:hover { color:var(--ice); }
+  fieldset label:has(:checked) { color:var(--ice); border-color:var(--accent); }
+  fieldset label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:4px; }
+  fieldset input { position:absolute; opacity:0; pointer-events:none; }
+  #controls > label { display:flex; align-items:center; gap:8px; color:var(--muted); }
+  input { accent-color:var(--accent); }
+  #sun { width:110px; height:20px; margin:0; appearance:none; cursor:pointer;
+         background:linear-gradient(var(--muted),var(--muted)) center/100% 2px no-repeat; }
+  #sun::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:var(--accent); }
+  #sun::-moz-range-thumb { border:0; width:14px; height:14px; border-radius:50%; background:var(--accent); }
+  footer { margin-top:auto; background:var(--void); border-top:1px solid var(--hair); }
+  #hint { padding:10px 24px 0; font-size:13px; }
+  #strip { display:flex; gap:14px; overflow-x:auto; padding:10px 24px 14px;
+           scrollbar-width:thin; scrollbar-color:var(--hair) transparent; }
+  #strip section { flex:1 0 auto; } #strip section:last-child { padding-right:24px; }
+  #strip h2 { font-size:12px; font-weight:400; color:var(--muted); margin:0; }
+  #strip button { background:none; border:0; border-bottom:2px solid transparent; padding:0; cursor:pointer; opacity:.62; }
+  #strip button:hover { opacity:1; } #strip button[aria-current=true] { opacity:1; border-color:var(--accent); }
+  #strip button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  #strip canvas { display:block; width:56px; height:56px; }
+  @media (max-width:700px) {
+    header { padding:12px 16px; } #hint { padding:8px 16px 0; } #strip { padding:8px 16px 12px; }
+    h1 { font-size:22px; } #controls { gap:4px 18px; }
+  }
+</style>
+<canvas id="stage" aria-label="The ship. Drag to turn it, scroll to zoom."></canvas>
+<header>
+  <div><h1 id="name"></h1><p id="about"></p></div>
+  <div id="controls">
+    <fieldset id="modes" aria-label="Show">
+      <label><input type="radio" name="mode" value="painted" checked>Painted</label>
+      <label><input type="radio" name="mode" value="clay">Clay</label>
+      <label><input type="radio" name="mode" value="wire">Wireframe</label>
+      <label><input type="radio" name="mode" value="design">Old design</label>
+    </fieldset>
+    <label>Sun <input type="range" id="sun" min="0" max="360" value="215"></label>
+    <label><input type="checkbox" id="spin">Spin</label>
+  </div>
+</header>
+<footer>
+  <p id="hint">Drag to turn, scroll to zoom, right-drag to move, double-click to reset. Arrow keys change ship.</p>
+  <nav id="strip" aria-label="Ships"></nav>
+</footer>
+<script src="../src/greeble.js"></script>
+<script src="../src/hulls.js"></script>
+<script src="../src/hulls-atlas.js"></script>
+<script src="../src/shaders.js"></script>
+<script src="../src/hullpass.js"></script>
+<script>
+const FLIES = {
+  relay: "edge proxies", stack: "ops services", sensor: "monitoring", hab: "gateways", wing: "apps",
+  radiator: "AI compute", ring: "home services", truss: "anything unsorted", tender: "minor nodes and transfers",
+  courier: "minor nodes and transfers", freighter: "bulk transfers", probe: "telemetry", derelict: "retiring hosts",
+};
+const $ = id => document.getElementById(id), stage = $("stage"), dpr = Math.min(devicePixelRatio, 2);
+const ships = Object.keys(HULLS.MODELS)
+  .sort((a, b) => HULL_ATLAS.families.indexOf(a) - HULL_ATLAS.families.indexOf(b))
+  .flatMap(family => Array.from({ length: HULLS.MODELS[family] }, (_, v) => ({ family, v, id: `${family}-${v}` })));
+
+const gl = stage.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: true });
+gl.getExtension("OES_standard_derivatives");
+const compile = (type, src) => {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+  return s;
+};
+const program = (vs, fs, attribs) => {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  attribs.forEach((n, i) => gl.bindAttribLocation(p, i, n));
+  gl.linkProgram(p);
+  return { p, u: n => gl.getUniformLocation(p, n) };
+};
+const pass = makeHullPass(gl, compile);
+gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+/* ── the bare mesh ───────────────────────────────────────────────────── */
+const bare = program(`${HULL_VIEW}
+  attribute vec3 a_nrm, a_corner;
+  uniform vec2 u_center, u_res; uniform float u_scale;
+  varying vec3 v_n, v_corner; varying float v_skip;
+  void main(){
+    vec3 p = toView(turn(a_pos));
+    v_n = toView(turn(a_nrm)); v_corner = a_corner;
+    v_skip = clear();
+    vec2 c = (u_center + p.xy * u_scale) / u_res * 2.0 - 1.0;
+    gl_Position = vec4(c.x, -c.y, clamp(-p.z * 0.25, -0.99, 0.99), 1.0);
+  }`, `#extension GL_OES_standard_derivatives : enable
+  precision highp float;
+  varying vec3 v_n, v_corner; varying float v_skip;
+  uniform vec2 u_light; uniform float u_wire;
+  void main(){
+    if (v_skip > 0.5) discard;
+    vec3 n = normalize(v_n);
+    float l = max(dot(n, normalize(vec3(u_light, 0.42))), 0.0);
+    vec3 c = vec3(0.05, 0.06, 0.08) * (1.4 - n.y) + vec3(0.62, 0.60, 0.57) * l;
+    c = pow(c, vec3(0.4545));
+    vec3 e = v_corner / max(fwidth(v_corner), 1e-6);
+    float line = 1.0 - smoothstep(0.4, 1.4, min(e.x, min(e.y, e.z)));
+    gl_FragColor = vec4(mix(c, mix(c * 0.45, vec3(0.22, 0.74, 0.97), line), u_wire), 1.0);
+  }`, ["a_pos", "a_mat", "a_nrm", "a_corner"]);
+const corners = gl.createBuffer();
+let cornersFor = 0;
+function drawBare(mesh, o, wire) {
+  gl.useProgram(bare.p);
+  if (mesh.count > cornersFor) {
+    const c = new Uint8Array(mesh.count * 3);
+    for (let i = 0; i < mesh.count; i++) c[i * 3 + i % 3] = 1;
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, c, gl.STATIC_DRAW);
+    cornersFor = mesh.count;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
+  [0, 24, 12].forEach((at, i) => {
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, HULLS.STRIDE * 4, at);
+  });
+  gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.UNSIGNED_BYTE, false, 0, 0);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniform2f(bare.u("u_center"), o.x, o.y); gl.uniform2f(bare.u("u_res"), o.w, o.h);
+  gl.uniform1f(bare.u("u_scale"), o.r); gl.uniform1f(bare.u("u_head"), o.head);
+  gl.uniform2f(bare.u("u_tilt"), o.tilt, Math.sqrt(1 - o.tilt * o.tilt));
+  gl.uniform2f(bare.u("u_light"), o.lx, o.ly); gl.uniform1f(bare.u("u_wire"), wire ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  gl.disable(gl.DEPTH_TEST);
+  [1, 2, 3].forEach(i => gl.disableVertexAttribArray(i));
+}
+
+/* ── the view ────────────────────────────────────────────────────────── */
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (matchMedia("(pointer: coarse)").matches)
+  $("hint").textContent = "Drag to turn, pinch to zoom, double-tap to reset.";
+const HOME = { head: -0.45, rise: 0.4115, zoom: 1, x: 0, y: 0 };      // rise: the chart's 24 degrees
+const TALL = new Set(["relay", "sensor", "radiator", "probe"]);
+const view = { ...HOME };
+let ship = null, shown = null, mode = "painted", asked = false, last = 0;
+$("spin").checked = !calm;
+
+const redraw = () => { if (!asked) { asked = true; requestAnimationFrame(frame); } };
+// where the ship sits, in CSS pixels: the middle of the room the page leaves it
+function room() {
+  const top = document.querySelector("header").offsetHeight, foot = document.querySelector("footer").offsetHeight;
+  const h = innerHeight - top - foot;
+  return { x: innerWidth / 2, y: top + h / 2, r: Math.max(60, Math.min(innerWidth * 0.48, h * (TALL.has(ship.family) ? 0.48 : 0.64))) };
+}
+function frame(now) {
+  asked = false;
+  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (stage.width !== w || stage.height !== h) { stage.width = w; stage.height = h; }
+  if ($("spin").checked) { view.head += Math.min(now - last, 50) * 0.00022; redraw(); }
+  last = now;
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.0196, 0.0275, 0.051, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (!shown) return;
+  const at = room(), a = $("sun").value * Math.PI / 180, lx = Math.cos(a), ly = Math.sin(a);
+  const o = { x: (at.x + view.x) * dpr, y: (at.y + view.y) * dpr, r: at.r * view.zoom * dpr, w, h,
+    head: view.head, tilt: Math.sin(view.rise), lx, ly, fx: -lx, fy: -ly,
+    tint: [0.74, 0.80, 0.88], accent: HULLS.LIVERY[ship.family], fill: [0.10, 0.13, 0.17],
+    lit: 1, sel: 0, ghost: 1, time: now / 1000 };
+  if (mode === "clay" || mode === "wire") drawBare(shown, o, mode === "wire");
+  else pass.draw(shown, o);
+}
+
+/* ── loading ─────────────────────────────────────────────────────────── */
+const models = new Map(), designs = new Map();      // models: the last few seen
+async function fetchMesh(s) {
+  if (mode === "design") {
+    if (!designs.has(s.id)) designs.set(s.id, pass.upload(HULLS.chartMesh(s.family, s.v)));
+    return designs.get(s.id);
+  }
+  const m = models.get(s.id) || await pass.model(s.id, "../src/");
+  models.delete(s.id); models.set(s.id, m);
+  for (const [id, old] of models) if (models.size > 4 && old !== shown && old !== m) { pass.drop(old); models.delete(id); }
+  return m;
+}
+async function show(s) {
+  ship = s;
+  history.replaceState(null, "", "#" + s.id);
+  document.title = `${s.id} · Orrery ship viewer`;
+  $("name").textContent = s.family[0].toUpperCase() + s.family.slice(1) + (HULLS.MODELS[s.family] > 1 ? " " + (s.v + 1) : "");
+  $("about").textContent = "Loading…";
+  for (const t of ships) t.button.setAttribute("aria-current", t === s);
+  s.button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const want = mode;
+  const current = () => ship === s && mode === want;
+  try {
+    const m = await fetchMesh(s);
+    if (!current()) return;
+    shown = m;
+    $("about").textContent = `Flies for ${FLIES[s.family]}. ${(m.count / 3).toLocaleString()} triangles.`;
+  } catch (e) {
+    if (!current()) return;
+    shown = null;
+    $("about").textContent = `Could not load src/ships/${s.id} (${e.message}).`;
+  }
+  redraw();
+}
+
+/* ── the strip: the chart's own sprites, lit by its own shader ───────── */
+for (const family of new Set(ships.map(s => s.family))) {
+  const box = document.createElement("section"), row = document.createElement("div"), h = document.createElement("h2");
+  h.textContent = family; row.style.display = "flex";
+  for (const s of ships.filter(s => s.family === family)) {
+    s.button = document.createElement("button"); s.thumb = document.createElement("canvas");
+    s.thumb.width = s.thumb.height = 128;
+    s.button.setAttribute("aria-label", `${family} ${s.v + 1}`);
+    s.button.onclick = () => show(s);
+    s.button.append(s.thumb); row.append(s.button);
+  }
+  box.append(row, h); $("strip").append(box);
+}
+async function thumbs() {
+  const c = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }), M = HULL_ATLAS;
+  const g = c.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true }), p = g.createProgram();
+  for (const [t, src] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]]) {
+    const s = g.createShader(t);
+    g.shaderSource(s, src); g.compileShader(s); g.attachShader(p, s);
+  }
+  g.linkProgram(p); g.useProgram(p);
+  const U = n => g.getUniformLocation(p, n), a = g.getAttribLocation(p, "a_quad");
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+  g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+  for (const [i, f] of ["albedo", "normal"].entries()) {
+    const img = new Image();
+    img.src = `../src/hulls-${f}.png`;
+    await img.decode();
+    g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture());
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img);
+    for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+  }
+  g.uniform1i(U("u_alb"), 0); g.uniform1i(U("u_nrm"), 1);
+  for (const [n, v] of [["u_kind", 7], ["u_hull", 1], ["u_lit", 1], ["u_ghost", 1], ["u_radius", 64]]) g.uniform1f(U(n), v);
+  g.uniform3f(U("u_tint"), 0.74, 0.80, 0.88); g.uniform3f(U("u_fill"), 0.10, 0.13, 0.17);
+  g.uniform2f(U("u_res"), 128, 128); g.uniform2f(U("u_center"), 64, 64);
+  g.uniform2f(U("u_light"), -0.82, -0.57); g.uniform2f(U("u_fillDir"), 0.82, 0.57);
+  for (const s of ships) {
+    const q = M.cells.find(q => q.f === s.family && q.v === s.v && q.h === (HULLS.CRAFT.has(s.family) ? 22 : 0));
+    g.uniform4f(U("u_cell"), q.c / M.cols, q.r / M.rows, 1 / M.cols, 1 / M.rows);
+    g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    s.thumb.getContext("2d").drawImage(c, 0, 0);
+  }
+  g.getExtension("WEBGL_lose_context").loseContext();
+}
+
+/* ── hands ───────────────────────────────────────────────────────────── */
+function zoomAt(x, y, k) {           // the point under the pointer stays put
+  const at = room(), z = Math.min(8, Math.max(0.5, view.zoom * k));
+  k = z / view.zoom; view.zoom = z;
+  move((x - at.x - view.x) * (1 - k), (y - at.y - view.y) * (1 - k));
+}
+function move(dx, dy) {              // never so far that the ship is lost
+  const lim = room().r * view.zoom, hold = v => Math.max(-lim, Math.min(lim, v));
+  view.x = hold(view.x + dx); view.y = hold(view.y + dy);
+  redraw();
+}
+const touches = new Map();
+stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); touches.set(e.pointerId, e); $("spin").checked = false; };
+stage.onpointerup = stage.onpointercancel = e => touches.delete(e.pointerId);
+stage.onpointermove = e => {
+  const was = touches.get(e.pointerId);
+  if (!was) return;
+  const dx = e.clientX - was.clientX, dy = e.clientY - was.clientY;
+  if (touches.size === 2) {
+    const other = [...touches.values()].find(t => t.pointerId !== e.pointerId);
+    const gap = t => Math.hypot(t.clientX - other.clientX, t.clientY - other.clientY);
+    move(dx / 2, dy / 2);
+    zoomAt((e.clientX + other.clientX) / 2, (e.clientY + other.clientY) / 2, gap(e) / Math.max(gap(was), 1));
+  } else if (e.buttons & 2 || e.shiftKey) move(dx, dy);
+  else {
+    view.head -= dx * 0.008;
+    view.rise = Math.max(-1.57, Math.min(1.57, view.rise + dy * 0.008));
+    redraw();
+  }
+  touches.set(e.pointerId, e);
+};
+stage.oncontextmenu = e => e.preventDefault();
+stage.ondblclick = () => { Object.assign(view, HOME); redraw(); };
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : e.ctrlKey ? 0.01 : 0.002)));
+}, { passive: false });
+addEventListener("keydown", e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step || e.metaKey || e.altKey || e.ctrlKey || /radio|range/.test(e.target.type)) return;
+  e.preventDefault();
+  show(ships[(ships.indexOf(ship) + step + ships.length) % ships.length]);
+});
+$("modes").onchange = e => { mode = e.target.value; show(ship); };
+$("sun").oninput = $("spin").onchange = redraw;
+addEventListener("resize", redraw);
+const linked = () => ships.find(s => "#" + s.id === location.hash);
+addEventListener("hashchange", () => linked() && show(linked()));
+
+show(linked() || ships.find(s => s.id === "ring-0"));
+thumbs();
+</script>

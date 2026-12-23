@@ -100,7 +100,7 @@
     gl.uniform1f(U('u_craft'), craft);
     gl.uniform1f(U('u_lit'), 1); gl.uniform1f(U('u_ghost'), 1);
     gl.uniform1f(U('u_seed'), 41); gl.uniform1f(U('u_sel'), 0);
-    gl.uniform1f(U('u_spin'), 0); gl.uniform1f(U('u_style'), 0);
+    gl.uniformMatrix3fv(U('u_body'), false, [1,0,0, 0,-1,0, 0,0,1]); gl.uniform1f(U('u_style'), 0);
     gl.uniform1f(U('u_atmo'), 0); gl.uniform1f(U('u_detail'), 0);
     gl.uniform1f(U('u_angle'), 0.6);
     gl.viewport(0, 0, SIZE, SIZE);

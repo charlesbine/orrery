@@ -641,10 +641,11 @@ describe("Pluggable health/status adapters in renderer", () => {
         "useProgram","bindBuffer","bufferData","enableVertexAttribArray","disableVertexAttribArray",
         "vertexAttribPointer","enable","disable","depthFunc","blendFunc","viewport","clear","clearColor",
         "uniform1f","uniform2f","uniform3fv","uniform2fv","uniform1i","uniform4f","deleteShader",
-        "activeTexture","bindTexture","pixelStorei","texParameteri","texImage2D","drawArrays"]) o[k] = noop;
+        "activeTexture","bindTexture","pixelStorei","texParameteri","texImage2D","drawArrays",
+        "uniformMatrix3fv","bindAttribLocation","generateMipmap"]) o[k] = noop;
       o.createShader = o.createProgram = o.createBuffer = o.createTexture = () => ({});
       o.getShaderParameter = o.getProgramParameter = () => true;
-      o.getParameter = () => 4096;
+      o.getParameter = () => 4096; o.getExtension = () => null;
       o.getUniformLocation = () => ({}); o.getAttribLocation = () => 0;
       o.getShaderInfoLog = o.getProgramInfoLog = () => "";
       return o;

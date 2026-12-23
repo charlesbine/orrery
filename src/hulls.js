@@ -16,8 +16,8 @@
      +y  across the orbital plane
      +z  up, out of the plane
 
-   MATERIALS are indices, resolved to colour at bake time:
-     0 hull · 1 panel (darker) · 2 strut · 3 fitting (bright) · 4 window (emits)
+   MATERIALS are indices into the MATERIALS table below, which both the baker
+   and the live shader read.
    ───────────────────────────────────────────────────────────────────────── */
 
 const HULL = 0, PANEL = 1, STRUT = 2, FITTING = 3, WINDOW = 4;
@@ -58,6 +58,62 @@ const RADTUBE = 9;
 const ACCENT = 10;   // wears the family's livery colour
 const ION = 11;      // a cold electric drive, as against a chemical one
 const PLUME = 12;    // exhaust, intensity ramped along its length
+const FOIL = 13;     // gold thermal blanket, over tanks and instruments
+
+/* What the modelled hulls are made of. All of it comes off two sheets that every
+   ship shares: src/ships/plate.webp for the first run, trim.webp for the third. The
+   rest have no texture. PANE is glass you can see through, and is not lit by the sun
+   so much as crossed by it; ROOM is a lamplit interior. */
+const MODEL = {
+  WHITE: 14, GREY: 15, MID: 16, DARK: 17, BLACK: 18, STEEL: 19, COPPER: 20, YELLOW: 21, ORANGE: 22,
+  PAINT: 23, RED: 24, SCORCHED: 25,
+  LAMP: 26, BEACON: 27, GLASS: 28, HOT: 29,
+  CELLS: 30, BLANKET: 31, DECAL: 32, WORKS: 33,
+  PANE: 34, ROOM: 35, LEAF: 36,
+};
+
+/* What each index is made of: linear base colour, metalness, roughness, and how
+   much of that colour it emits. ACCENT, ION and PLUME take the livery instead of
+   the colour here. The only copy: the baker and the vertex shader both read it. */
+const MATERIALS = [
+  { base: [0.300, 0.325, 0.360], metal: 0.55, rough: 0.44, emit: 0 },     // hull
+  { base: [0.085, 0.100, 0.125], metal: 0.55, rough: 0.55, emit: 0 },     // panel
+  { base: [0.150, 0.162, 0.180], metal: 0.80, rough: 0.38, emit: 0 },     // strut
+  { base: [0.420, 0.440, 0.470], metal: 0.92, rough: 0.26, emit: 0 },     // fitting
+  { base: [1.000, 0.640, 0.270], metal: 0.00, rough: 0.40, emit: 1.5 },   // window
+  { base: [0.430, 0.445, 0.470], metal: 0.10, rough: 0.70, emit: 0 },     // dish
+  { base: [0.010, 0.016, 0.070], metal: 0.30, rough: 0.16, emit: 0 },     // solar
+  { base: [0.620, 0.640, 0.660], metal: 0.02, rough: 0.78, emit: 0 },     // radiator panel
+  { base: [1.000, 0.330, 0.070], metal: 0.00, rough: 0.50, emit: 2.0 },   // engine
+  { base: [0.420, 0.130, 0.030], metal: 0.40, rough: 0.32, emit: 0.16 },  // radiator tube
+  { base: [1, 1, 1],             metal: 0.10, rough: 0.52, emit: 0 },     // accent paint
+  { base: [1, 1, 1],             metal: 0.00, rough: 0.50, emit: 2.0 },   // ion
+  { base: [1, 1, 1],             metal: 0.00, rough: 1.00, emit: 1 },     // plume
+  { base: [0.780, 0.430, 0.110], metal: 0.95, rough: 0.34, emit: 0 },     // foil
+  { base: [0.500, 0.505, 0.505], metal: 0.00, rough: 0.46, emit: 0 },     // white
+  { base: [0.250, 0.258, 0.272], metal: 0.05, rough: 0.48, emit: 0 },     // grey
+  { base: [0.140, 0.148, 0.162], metal: 0.15, rough: 0.50, emit: 0 },     // mid
+  { base: [0.045, 0.049, 0.057], metal: 0.20, rough: 0.50, emit: 0 },     // dark
+  { base: [0.010, 0.011, 0.013], metal: 0.00, rough: 0.75, emit: 0 },     // black
+  { base: [0.480, 0.490, 0.510], metal: 0.90, rough: 0.34, emit: 0 },     // steel
+  { base: [0.640, 0.330, 0.170], metal: 0.90, rough: 0.36, emit: 0 },     // copper
+  { base: [0.780, 0.500, 0.030], metal: 0.00, rough: 0.50, emit: 0 },     // yellow
+  { base: [0.700, 0.200, 0.035], metal: 0.00, rough: 0.52, emit: 0 },     // orange
+  { base: [1, 1, 1],             metal: 0.00, rough: 0.45, emit: 0 },     // livery paint
+  { base: [0.500, 0.035, 0.025], metal: 0.00, rough: 0.50, emit: 0 },     // red
+  { base: [0.090, 0.080, 0.075], metal: 0.75, rough: 0.48, emit: 0 },     // scorched
+  { base: [1.000, 0.640, 0.300], metal: 0.00, rough: 0.40, emit: 0.85 },   // lamp
+  { base: [1, 1, 1],             metal: 0.00, rough: 0.40, emit: 1.8 },   // beacon, in the livery
+  { base: [0.006, 0.009, 0.014], metal: 0.00, rough: 0.08, emit: 0 },     // glass
+  { base: [0.850, 0.270, 0.045], metal: 0.10, rough: 0.42, emit: 0.16 },  // hot pipe
+  { base: [1.300, 1.300, 1.300], metal: 0.15, rough: 0.24, emit: 0 },     // solar cells
+  { base: [0.900, 0.560, 0.180], metal: 0.95, rough: 0.30, emit: 0 },     // gold blanket
+  { base: [0.500, 0.505, 0.505], metal: 0.00, rough: 0.46, emit: 0 },     // decals, on white
+  { base: [0.300, 0.310, 0.330], metal: 0.55, rough: 0.46, emit: 0 },     // machinery
+  { base: [0.170, 0.200, 0.250], metal: 1.00, rough: 0.12, emit: 0 },     // window pane, coated
+  { base: [1.000, 0.580, 0.260], metal: 0.00, rough: 0.55, emit: 0.42 },  // lamplit room
+  { base: [0.060, 0.105, 0.030], metal: 0.00, rough: 0.80, emit: 0.10 },  // leaves
+];
 
 const LIVERY = {
   sensor:   [0.36, 0.80, 0.92],   // cold cyan — cryo-cooled optics
@@ -65,6 +121,8 @@ const LIVERY = {
   hab:      [0.72, 0.52, 0.95],   // violet — the gateway everything docks at
   truss:    [0.95, 0.74, 0.22],   // hazard yellow — unclassified freight
   tender:   [0.98, 0.72, 0.30],   // warm, matching its chemical engines
+  freighter:[0.94, 0.50, 0.24],   // container orange
+  probe:    [0.62, 0.86, 1.00],
   courier:  [0.42, 0.68, 1.00],   // ion blue, matching its drives
   derelict: [0.62, 0.30, 0.26],   // oxidised; nothing here is being maintained
   relay:    [0.80, 0.84, 0.90],   // unused — the dish is the mark
@@ -77,7 +135,7 @@ const LIVERY = {
    part that matters most. Node requires it; the forge preloads it. */
 const G = (typeof require !== "undefined") ? require("./greeble.js") : window.GREEBLE;
 const MATS = { HULL, PANEL, STRUT, FITTING, WINDOW, DISH, SOLAR, RADPANEL,
-               ENGINE, RADTUBE, ACCENT, ION, PLUME };
+               ENGINE, RADTUBE, ACCENT, ION, PLUME, FOIL };
 
 /* The side of a hull the chart can actually SEE.
  *
@@ -117,12 +175,12 @@ function box(m, cx, cy, cz, sx, sy, sz, mats) {
   const M = Array.isArray(mats) ? mats : [mats, mats, mats, mats, mats, mats];
   const x0 = cx - sx, x1 = cx + sx, y0 = cy - sy, y1 = cy + sy, z0 = cz - sz, z1 = cz + sz;
   const P = (x, y, z) => [x, y, z];
-  addQuad(m, P(x0,y0,z0), P(x0,y1,z0), P(x0,y1,z1), P(x0,y0,z1), M[0]);
-  addQuad(m, P(x1,y0,z0), P(x1,y0,z1), P(x1,y1,z1), P(x1,y1,z0), M[1]);
-  addQuad(m, P(x0,y0,z0), P(x0,y0,z1), P(x1,y0,z1), P(x1,y0,z0), M[2]);
-  addQuad(m, P(x0,y1,z0), P(x1,y1,z0), P(x1,y1,z1), P(x0,y1,z1), M[3]);
-  addQuad(m, P(x0,y0,z0), P(x1,y0,z0), P(x1,y1,z0), P(x0,y1,z0), M[4]);
-  addQuad(m, P(x0,y0,z1), P(x0,y1,z1), P(x1,y1,z1), P(x1,y0,z1), M[5]);
+  addQuad(m, P(x0,y0,z0), P(x0,y0,z1), P(x0,y1,z1), P(x0,y1,z0), M[0]);
+  addQuad(m, P(x1,y0,z0), P(x1,y1,z0), P(x1,y1,z1), P(x1,y0,z1), M[1]);
+  addQuad(m, P(x0,y0,z0), P(x1,y0,z0), P(x1,y0,z1), P(x0,y0,z1), M[2]);
+  addQuad(m, P(x0,y1,z0), P(x0,y1,z1), P(x1,y1,z1), P(x1,y1,z0), M[3]);
+  addQuad(m, P(x0,y0,z0), P(x0,y1,z0), P(x1,y1,z0), P(x1,y0,z0), M[4]);
+  addQuad(m, P(x0,y0,z1), P(x1,y0,z1), P(x1,y1,z1), P(x0,y1,z1), M[5]);
 }
 
 /* Cylinder along +x, capped. Low segment counts on purpose: these are hard
@@ -167,7 +225,7 @@ function section(pos, right, up, hy, hz, chamfer) {
   const pts = [];
   for (let i = 0; i < SECT; i++) {
     const a = (i / SECT) * Math.PI * 2 + Math.PI / SECT;
-    let cy = Math.cos(a), cz = Math.sin(a);
+    let cy = -Math.cos(a), cz = Math.sin(a);     // this way round faces outward
     // square the circle off, then knock the corners back
     const k = 1 / Math.max(Math.abs(cy), Math.abs(cz));
     cy *= k * (1 - chamfer) + chamfer * 0.72;
@@ -882,6 +940,94 @@ function greebleBox(m, rand, cx, cy, cz, sx, sy, sz, o = {}) {
   }
 }
 
+/* ── big shapes ─────────────────────────────────────────────────────────────
+
+   The extruder above makes one kind of hull. These make the rest: turned
+   bodies, tanks, struts and plates, each a primary shape you can name from its
+   outline. Detail goes on afterwards, in clusters, and never everywhere. */
+
+/* A body turned about x through [x, half-width, half-height] stations. `sq`
+   squares the section off, from 0 (an ellipse) toward 1 (a rounded box). `arc`
+   keeps only that run of the section, open-ended, for panes and patches. */
+function loft(m, st, o = {}) {
+  const n = o.n ?? 20, y0 = o.y ?? 0, z0 = o.z ?? 0, mat = o.mat ?? HULL, e = 1 - 0.62 * (o.sq ?? 0);
+  const P = ([x, hy, hz], i) => {
+    const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    return [x, y0 + Math.sign(c) * Math.abs(c) ** e * hy, z0 + Math.sign(s) * Math.abs(s) ** e * hz];
+  };
+  if (o.arc) {
+    const [i, j] = o.arc;
+    addQuad(m, P(st[0], i), P(st[0], j), P(st[1], j), P(st[1], i), mat);
+    return;
+  }
+  for (let k = 0; k < st.length - 1; k++) for (let i = 0; i < n; i++)
+    addQuad(m, P(st[k], i), P(st[k], i + 1), P(st[k + 1], i + 1), P(st[k + 1], i), mat);
+  for (const [s, flip] of [[st[0], true], [st[st.length - 1], false]])
+    for (let i = 0; i < n; i++) {
+      const j = m.verts.length;
+      m.verts.push([s[0], y0, z0], P(s, flip ? i + 1 : i), P(s, flip ? i : i + 1));
+      m.tris.push([j, j + 1, j + 2, mat]);
+    }
+}
+
+function ball(m, x, y, z, r, mat, n = 16) {
+  const st = [];
+  for (let i = 0; i <= n / 2; i++) {
+    const a = Math.PI * i / (n / 2), q = Math.max(1e-4, Math.sin(a) * r);
+    st.push([x - Math.cos(a) * r, q, q]);
+  }
+  loft(m, st, { n, y, z, mat });
+}
+
+/* A band around an x-aligned tank: outer and side faces. */
+function hoop(m, x, y, z, r, w, mat) {
+  loft(m, [[x - w, r, r], [x - w * 0.8, r + w * 0.5, r + w * 0.5], [x + w * 0.8, r + w * 0.5, r + w * 0.5], [x + w, r, r]],
+       { n: 20, y, z, mat });
+}
+
+/* A round bar between two points. */
+function strut(m, a, b, r, mat) {
+  const d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], f = vnorm(d);
+  const u = vnorm(vcross(Math.abs(f[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], f)), v = vcross(f, u);
+  tube(m, [(a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2], vmul(d, 0.5), vmul(u, r), vmul(v, r), 10, mat);
+}
+
+/* A flat plate with four corners and a thickness: wings, pylons, fins. */
+function plate(m, q, t, mat) {
+  let n = vnorm(vcross([q[1][0]-q[0][0], q[1][1]-q[0][1], q[1][2]-q[0][2]],
+                       [q[2][0]-q[0][0], q[2][1]-q[0][1], q[2][2]-q[0][2]]));
+  const U = q.map(p => vadd(p, vmul(n, t))), D = q.map(p => vadd(p, vmul(n, -t)));
+  addQuad(m, U[0], U[1], U[2], U[3], mat);
+  addQuad(m, D[3], D[2], D[1], D[0], mat);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; addQuad(m, D[i], D[j], U[j], U[i], mat); }
+}
+
+/* A small panel lying on a lofted body, at angle `a` round it (0 is the near
+   side, positive goes up). Windows, patches, hatches. */
+function facet(m, x, a, hy, hz, hx, hw, t, mat) {
+  const c = -Math.cos(a), s = Math.sin(a), n = vnorm([0, c / hy, s / hz]);
+  slab(m, [x, c * hy, s * hz], [hx, 0, 0], vmul(vcross(n, [1, 0, 0]), hw), vmul(n, t), mat);
+}
+
+/* A dish of radius `r` at C facing `dir`, ribbed, with its feed on a tripod. */
+function reflector(m, C, dir, r, rand) {
+  const f = vnorm(dir), u = vnorm(vcross([1, 0, 0], f)), v = vcross(f, u), N = 32, K = 6;
+  const P = (i, k, back) => {
+    const a = i / N * Math.PI * 2, q = r * k / K, h = 0.42 * q * q / r - (back ? 0.010 : 0);
+    return [0, 1, 2].map(j => C[j] + (u[j] * Math.cos(a) + v[j] * Math.sin(a)) * q + f[j] * h);
+  };
+  for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) {
+    addQuad(m, P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k), DISH);
+    addQuad(m, P(i, k, 1), P(i + 1, k, 1), P(i + 1, k + 1, 1), P(i, k + 1, 1), PANEL);
+  }
+  for (let i = 0; i < N; i++) strut(m, P(i, K), P(i + 1, K), 0.006, FITTING);
+  for (let i = 0; i < 8; i++) strut(m, P(i * 4, 1, 1), P(i * 4, K, 1), 0.006, STRUT);
+  const F = vadd(C, vmul(f, r * 0.62));
+  for (let i = 0; i < 3; i++) strut(m, P(i * 10 + 3, K - 1), F, 0.005, STRUT);
+  strut(m, F, vadd(F, vmul(f, 0.05)), 0.026, FITTING);
+  strut(m, C, vadd(C, vmul(f, -0.10)), 0.045, STRUT);
+}
+
 /* ── the families ───────────────────────────────────────────────────────── */
 
 /* Each returns a mesh in roughly a ±1 box; bake.js normalises the framing. */
@@ -1492,90 +1638,393 @@ const FAMILIES = {
      Everything above is a structure and sits still. These three are the only
      hulls baked at multiple headings. */
 
-  /* A blunt working hull: wide aft, narrowing forward, with a lot bolted on. */
+  /* A tug. Short and heavy: a round pressure cab, a cluster of propellant tanks
+     in a cage, engines on outriggers, and two arms out in front. It is all
+     working parts, so the tanks are the silhouette. */
   tender(rand) {
     const m = mesh();
-    const rings = spine(m, rand, {
-      from: [-0.48, 0, 0], hy: 0.20, hz: 0.17, len: 0.17, segs: 6,
-      taper: 0.88, bend: 0.14, flare: 0.30,
+    loft(m, [[0.20, 0.17, 0.16], [0.24, 0.215, 0.20], [0.42, 0.215, 0.20], [0.50, 0.17, 0.155],
+             [0.54, 0.11, 0.10]], { n: 24, sq: 0.35 });
+    // a dark band round the nose with the windows in it, wrapping the near side
+    loft(m, [[0.428, 0.216, 0.201], [0.434, 0.219, 0.204], [0.488, 0.183, 0.168], [0.492, 0.176, 0.162]],
+         { n: 24, sq: 0.35, mat: PANEL });
+    for (const [i, k] of [[11, 1], [12, 1], [13, 1], [14, 1], [15, 1], [21, 1], [22, 1], [23, 1], [24, 1], [16.4, 0.6], [20.0, 0.6]])
+      loft(m, [[0.441, 0.2175, 0.2025], [0.479, 0.192, 0.177]], { n: 24, sq: 0.35, mat: WINDOW, arc: [i + 0.1, i + 0.1 + 0.8 * k] });
+    berth(m, [0.53, 0, 0], [1, 0, 0], 0.070, 0.045, rand);
+
+    lattice(m, -0.42, 0.20, 0.10, 0.10, 4, 0.013);
+    greebleBox(m, rand, -0.44, 0, 0, 0.075, 0.17, 0.15, { panels: 9, relief: 0.35, depth: 1, budget: 90 });
+    const r = 0.135;
+    [[-0.22, 1], [0.06, 1], [-0.22, -1], [0.06, -1]].forEach(([x, s], i) => {
+      ball(m, x, s * 0.185, 0.02, r, i === 1 ? ACCENT : FOIL);
+      for (const t of [-1, 1])                               // straps over each tank
+        hoop(m, x + t * 0.045, s * 0.185, 0.02, Math.sqrt(r * r - 0.002) + 0.004, 0.010, STRUT);
     });
-    growth(m, rand, rings[1], [0, 1, 0.2], 3, 0.07);
-    growth(m, rand, rings[2], [0, -1, 0.1], 3, 0.065);
-    growth(m, rand, rings[4], [0, 0.3, 1], 2, 0.055);
-    // engines aft, which is the one detail that says which way it goes
+    ball(m, -0.10, 0, 0.20, 0.105, HULL);
+    hoop(m, -0.10, 0, 0.20, 0.108, 0.014, PANEL);
+
     for (const s of [1, -1]) {
-      /* Twin bells, offset across the plane so the aft end has structure
-         rather than one lump on the axis. */
-      nozzle(m, -0.50, s * 0.105, -0.01, 0.050, 0.078, 0.11);
-      // a short, fat chemical plume — a working tug, not a racer
-      plume(m, -0.62, s * 0.105, -0.01, 0.044, 0.12, 10);
-      box(m, -0.52, s * 0.13, -0.02, 0.06, 0.05, 0.05, FITTING);
+      strut(m, [-0.44, s * 0.14, 0], [-0.46, s * 0.33, -0.06], 0.026, STRUT);
+      strut(m, [-0.30, s * 0.10, -0.08], [-0.44, s * 0.33, -0.07], 0.013, STRUT);
+      loft(m, [[-0.60, 0.050, 0.050], [-0.57, 0.075, 0.075], [-0.38, 0.075, 0.075], [-0.33, 0.040, 0.040]],
+           { n: 16, y: s * 0.36, z: -0.07 });
+      loft(m, [[-0.50, 0.078, 0.078], [-0.46, 0.078, 0.078]], { n: 16, y: s * 0.36, z: -0.07, mat: ACCENT });
+      nozzle(m, -0.60, s * 0.36, -0.07, 0.042, 0.080, 0.10);
+      plume(m, -0.70, s * 0.36, -0.07, 0.058, 0.24, 14);
+      // the arms: folded at the elbow, a grapple on the end
+      const e = [0.52, s * 0.34, -0.12], w = [0.76, s * 0.20, -0.10];
+      strut(m, [0.30, s * 0.20, -0.10], e, 0.020, FITTING);
+      ball(m, ...e, 0.032, PANEL);
+      strut(m, e, w, 0.016, FITTING);
+      for (const d of [-1, 1]) strut(m, w, [0.83, s * 0.20 + d * 0.035, -0.10], 0.009, ACCENT);
     }
-    greebleSpine(m, rand, rings, { panels: 9, relief: 0.16, coverage: 0.95, budget: 480 });
-    spineWindows(m, rings, WATCH, rand, { n: 2, size: 0.05, from: 3 });
+    strut(m, [0.32, -0.05, 0.19], [0.30, -0.05, 0.38], 0.006, STRUT);
+    box(m, 0.30, -0.05, 0.39, 0.030, 0.012, 0.008, FITTING);
     return m;
   },
 
-  /* Slender and quick: a long taper with almost nothing on it. */
+  /* Fast. One long needle, swept pylons and two slim drives set well aft: a
+     dart from any heading, and the least greebled thing in the fleet. */
   courier(rand) {
     const m = mesh();
-    const rings = spine(m, rand, {
-      from: [-0.58, 0, 0], hy: 0.115, hz: 0.10, len: 0.19, segs: 7,
-      taper: 0.90, bend: 0.09, flare: 0.12, chamfer: 0.65,
-    });
-    growth(m, rand, rings[2], [0, 1, 0.15], 3, 0.042);
-    growth(m, rand, rings[2], [0, -1, 0.15], 3, 0.042);
-    /* The exhaust IS the courier's hero feature — the family means "moving",
-       and a big bell with a hot throat is the only thing in the fleet that
-       says which way something is going and that it is under power. */
-    /* ION. An electrostatic drive is a cold, efficient, low-thrust thing —
-       so the courier gets a blue throat and a long thin plume, against the
-       tender's short fat amber one. Two ships, two propulsion technologies,
-       readable from the colour of the light alone. */
-    nozzle(m, -0.56, 0, 0, 0.062, 0.092, 0.11, undefined, ION);
-    plume(m, -0.68, 0, 0, 0.046, 0.26, 12);
-    // two verniers flanking it, so the aft end is an engine cluster
+    loft(m, [[-0.52, 0.060, 0.055], [-0.46, 0.092, 0.080], [-0.20, 0.110, 0.092], [0.10, 0.092, 0.075],
+             [0.42, 0.058, 0.048], [0.72, 0.026, 0.022], [0.86, 0.006, 0.006]], { n: 24, sq: 0.25 });
+    // livery: a collar and a dorsal stripe, painted hard against the hull
+    loft(m, [[0.12, 0.0935, 0.0765], [0.17, 0.0885, 0.072]], { n: 24, sq: 0.25, mat: ACCENT });
+    // the canopy, and a run of ports behind it
+    loft(m, [[0.22, 0.010, 0.010], [0.28, 0.034, 0.034], [0.38, 0.030, 0.030], [0.48, 0.006, 0.006]],
+         { n: 14, z: 0.040, mat: SOLAR });
+    for (let i = 0; i < 6; i++) facet(m, -0.30 + i * 0.062, -0.42, 0.108 - i * 0.002, 0.090 - i * 0.002, 0.016, 0.018, 0.004, WINDOW);
+    greebleBox(m, rand, -0.24, 0, 0.088, 0.17, 0.034, 0.022, { panels: 8, relief: 0.7, depth: 1, budget: 60 });
+    greebleBox(m, rand, -0.20, 0, -0.088, 0.20, 0.040, 0.020, { panels: 8, relief: 0.7, depth: 1, budget: 60 });
+
     for (const s of [1, -1]) {
-      nozzle(m, -0.50, s * 0.090, -0.015, 0.024, 0.036, 0.06, undefined, ION);
-      plume(m, -0.57, s * 0.090, -0.015, 0.019, 0.10, 8);
+      // the pylon, swept back and raked down, then the drive on the end of it
+      plate(m, [[-0.10, s * 0.09, 0], [-0.36, s * 0.09, 0], [-0.58, s * 0.31, -0.035], [-0.42, s * 0.31, -0.035]],
+            0.012, HULL);
+      plate(m, [[-0.10, s * 0.095, 0.001], [-0.135, s * 0.095, 0.001], [-0.441, s * 0.312, -0.034], [-0.42, s * 0.312, -0.034]],
+            0.0145, ACCENT);
+      loft(m, [[-0.74, 0.034, 0.034], [-0.70, 0.050, 0.050], [-0.36, 0.050, 0.050], [-0.22, 0.026, 0.026], [-0.17, 0.004, 0.004]],
+           { n: 18, y: s * 0.335, z: -0.038 });
+      for (const x of [-0.64, -0.58, -0.52])
+        loft(m, [[x, 0.053, 0.053], [x + 0.022, 0.053, 0.053]], { n: 18, y: s * 0.335, z: -0.038, mat: PANEL });
+      nozzle(m, -0.735, s * 0.335, -0.038, 0.030, 0.044, 0.05, undefined, ION);
+      plume(m, -0.78, s * 0.335, -0.038, 0.036, 0.40, 14);
+      // small tail fins
+      plate(m, [[-0.60, s * 0.335, 0.01], [-0.72, s * 0.335, 0.01], [-0.77, s * 0.355, 0.13], [-0.71, s * 0.355, 0.13]], 0.005, PANEL);
     }
-    /* Lower coverage than the working hulls: a courier is fast, and a fast
-       thing is smooth where a tender is bristling. */
-    greebleSpine(m, rand, rings, { panels: 7, relief: 0.14, coverage: 0.9, budget: 320 });
-    spineWindows(m, rings, WATCH, rand, { n: 1, size: 0.06, from: 4, to: 6 });
+    nozzle(m, -0.51, 0, 0, 0.040, 0.066, 0.08, undefined, ION);
+    plume(m, -0.59, 0, 0, 0.050, 0.30, 14);
     return m;
   },
 
-  /* Holed, canted, still in orbit. Decommissioning, drawn: the spine bends
-     hard and one growth is missing where the other side has two. */
+  /* A long hauler, and the hold is the ship: a small crewed head, an open spine
+     racked with containers, and a slab of engines pushing from the far end. */
+  freighter(rand) {
+    const m = mesh();
+    loft(m, [[0.66, 0.085, 0.080], [0.69, 0.115, 0.105], [0.82, 0.115, 0.105], [0.90, 0.070, 0.062]], { n: 20, sq: 0.6 });
+    greebleBox(m, rand, 0.745, 0, 0.125, 0.045, 0.062, 0.030, { panels: 6, relief: 0.4, depth: 1, budget: 40 });
+    for (const y of [-0.036, 0, 0.036]) box(m, 0.791, y, 0.130, 0.003, 0.014, 0.011, WINDOW);
+    for (let i = 0; i < 4; i++) facet(m, 0.71 + i * 0.030, -0.35, 0.115, 0.105, 0.009, 0.014, 0.004, WINDOW);
+    strut(m, [0.74, 0, 0.15], [0.73, 0, 0.30], 0.005, STRUT);
+
+    lattice(m, -0.52, 0.66, 0.045, 0.045, 11, 0.009);
+    /* Containers, two abreast above and below the spine. Colour runs in lots.
+       They are big and nearly touch, so the ship has one solid mass from any
+       distance: small ones with gaps between them read as a comb. */
+    const bays = 7, pitch = 0.160;
+    for (const [sy, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      let lot = HULL;
+      for (let i = 0; i < bays; i++) {
+        if (rand() < 0.45) lot = [HULL, ACCENT, ACCENT, PANEL, RADPANEL][rand() * 5 | 0];
+        const x = -0.43 + i * pitch, y = sy * 0.106, z = sz * 0.090, h = 0.070;
+        box(m, x, y, z, 0.076, 0.080, h, lot);
+        for (const e of [-1, 1]) box(m, x + e * 0.070, y, z, 0.008, 0.083, h + 0.003, STRUT);
+        for (let r = -2; r <= 2; r++)                         // corrugation
+          box(m, x + r * 0.022, y, z, 0.0048, 0.0825, h + 0.0025, lot);
+      }
+    }
+
+    greebleBox(m, rand, -0.61, 0, 0, 0.085, 0.185, 0.155, { panels: 14, relief: 0.32, depth: 2, budget: 200 });
+    box(m, -0.525, 0, 0, 0.012, 0.192, 0.162, ACCENT);
+    for (const s of [1, -1]) {
+      for (const t of [1, -1]) {
+        nozzle(m, -0.69, s * 0.088, t * 0.066, 0.042, 0.062, 0.085);
+        plume(m, -0.775, s * 0.088, t * 0.066, 0.050, 0.26, 14);
+      }
+      // radiators, stood up out of the plane so they are seen
+      array(m, rand, { n: 1, x: -0.61, y: s * 0.12, z: s > 0 ? 0.13 : -0.37, w: 0.085, h: 0.24, thick: 0.006,
+                       step: 0, mat: RADPANEL, tubes: 5 });
+    }
+    return m;
+  },
+
+  /* A robot: a foil-wrapped bus under one big dish, a hot power source held away
+     on a boom, and a magnetometer further out than anything else. Nobody lives
+     on it, so it has no windows. */
+  probe(rand) {
+    const m = mesh();
+    loft(m, [[-0.10, 0.15, 0.13], [-0.09, 0.165, 0.145], [0.09, 0.165, 0.145], [0.10, 0.15, 0.13]],
+         { n: 8, sq: 0, mat: FOIL });
+    greebleBox(m, rand, 0.0, 0, -0.15, 0.10, 0.10, 0.035, { panels: 9, relief: 0.6, depth: 1, budget: 70 });
+    reflector(m, [0, 0, 0.17], [0.20, -0.42, 0.88], 0.36, rand);
+    // instruments forward on a short scan platform
+    strut(m, [0.10, 0, 0], [0.34, 0, -0.02], 0.016, STRUT);
+    greebleBox(m, rand, 0.40, 0, -0.02, 0.060, 0.070, 0.050, { panels: 6, relief: 0.4, depth: 1, budget: 40 });
+    for (const y of [-0.034, 0.030]) {
+      loft(m, [[0.45, 0.026, 0.026], [0.54, 0.026, 0.026]], { n: 14, y, z: -0.02, mat: PANEL });
+      loft(m, [[0.541, 0.021, 0.021], [0.543, 0.001, 0.001]], { n: 14, y, z: -0.02, mat: SOLAR });
+    }
+    // the power source, on a boom to one side; the magnetometer, to the other
+    strut(m, [-0.04, 0.14, -0.02], [-0.16, 0.56, -0.06], 0.012, STRUT);
+    for (let i = 0; i < 3; i++) {
+      const c = [-0.17 - i * 0.032, 0.60 + i * 0.110, -0.064 - i * 0.01];
+      strut(m, c, [c[0] - 0.026, c[1] + 0.092, c[2] - 0.008], 0.036, PANEL);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2;
+        strut(m, [c[0] + Math.cos(a) * 0.042, c[1], c[2] + Math.sin(a) * 0.042],
+                 [c[0] - 0.026 + Math.cos(a) * 0.042, c[1] + 0.092, c[2] - 0.008 + Math.sin(a) * 0.042], 0.006, RADTUBE);
+      }
+    }
+    for (const [dy, dz] of [[0.018, 0], [-0.018, 0], [0, 0.026]])
+      strut(m, [-0.05, -0.14 + dy, dz], [-0.30, -0.98 + dy * 0.3, 0.03 + dz * 0.3], 0.005, FITTING);
+    ball(m, -0.30, -0.99, 0.034, 0.024, FOIL);
+    nozzle(m, -0.10, 0, 0, 0.034, 0.060, 0.08, undefined, ION);
+    plume(m, -0.18, 0, 0, 0.044, 0.34, 14);
+    return m;
+  },
+
+  /* A dead freighter. Same head and spine, but the back is broken and the two
+     halves have drifted out of line, one engine is gone, the ribs show through
+     where the plating went, and what came off is still beside it. */
   derelict(rand) {
     const m = mesh();
-    const rings = spine(m, rand, {
-      from: [-0.42, 0, 0], hy: 0.16, hz: 0.15, len: 0.16, segs: 6,
-      taper: 0.86, bend: 0.42, flare: 0.35,
-    });
-    growth(m, rand, rings[1], [0, 1, 0.4], 2, 0.06);
-    growth(m, rand, rings[3], [0.2, 0.9, -0.4], 3, 0.05);
-    greebleSpine(m, rand, rings, { panels: 8, relief: 0.16, coverage: 0.95, budget: 420 });
-    /* Almost every port dark. The family means decommissioning, and the way you
-       read a dead ship is by the two lights still on in a hull that should be
-       full of them — not by the hull being empty. */
-    spineWindows(m, rings, WATCH, rand, { n: 1, size: 0.05, from: 1, skip: 0.7 });
+    const start = m.verts.length;
+    loft(m, [[0.40, 0.13, 0.12], [0.44, 0.165, 0.150], [0.62, 0.150, 0.135], [0.74, 0.085, 0.075]],
+         { n: 20, sq: 0.55, mat: PANEL });
+    for (let i = 0; i < 5; i++)
+      facet(m, 0.47 + i * 0.040, -0.35, 0.162 - i * 0.004, 0.147 - i * 0.004, 0.011, 0.018, 0.004, i === 3 ? WINDOW : SOLAR);
+    lattice(m, 0.04, 0.40, 0.055, 0.055, 4, 0.010);
+    // bare ribs, some still holding a plate
+    for (let i = 0; i < 6; i++) {
+      const x = 0.07 + i * 0.058;
+      hoop(m, x, 0, 0, 0.150, 0.010, STRUT);
+      for (let k = 0; k < 9; k++) if (rand() < 0.42) facet(m, x + 0.029, k / 9 * Math.PI * 2, 0.150, 0.150, 0.028, 0.046, 0.004, rand() < 0.3 ? ACCENT : PANEL);
+    }
+    // the front half swings away from the break
+    const c = Math.cos(0.30), q = Math.sin(0.30);
+    for (let i = start; i < m.verts.length; i++) {
+      const v = m.verts[i], x = v[0] - 0.02;
+      m.verts[i] = [0.05 + x * c - v[1] * q, x * q + v[1] * c - 0.02, v[2] + x * 0.22];
+    }
+    lattice(m, -0.44, -0.03, 0.055, 0.055, 4, 0.010);
+    for (const [x, y, z] of [[-0.34, 0.12, 0.10], [-0.20, -0.12, 0.10], [-0.34, -0.12, -0.10]])
+      greebleBox(m, rand, x, y, z, 0.060, 0.060, 0.045, { panels: 6, relief: 0.3, depth: 1, budget: 40, mat: ACCENT });
+    greebleBox(m, rand, -0.55, 0, 0, 0.11, 0.165, 0.135, { panels: 14, relief: 0.45, depth: 2, budget: 200, mat: PANEL });
+    nozzle(m, -0.66, 0.085, 0, 0.055, 0.085, 0.11, undefined, PANEL);
+    hoop(m, -0.665, -0.085, 0, 0.055, 0.012, ACCENT);          // where the other one was
+    for (let i = 0; i < 4; i++)                                 // torn lines at the break
+      strut(m, [-0.03, (rand() - 0.5) * 0.10, (rand() - 0.5) * 0.10],
+               [0.02 + rand() * 0.05, (rand() - 0.5) * 0.22, (rand() - 0.5) * 0.22], 0.005, FITTING);
+    for (const [x, y, z, a] of [[0.12, -0.34, 0.16, 0.7], [-0.12, -0.28, -0.20, 2.1], [0.02, 0.34, 0.10, 1.2], [-0.70, -0.20, 0.10, 0.4]]) {
+      const u = [Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0.012], n = vnorm([0.2, -0.3, 0.9]);
+      const v = vmul(vnorm(vcross(n, u)), 0.032);
+      slab(m, [x, y, z], u, v, vmul(vnorm(vcross(u, v)), 0.004), rand() < 0.5 ? PANEL : ACCENT);
+    }
     return m;
   },
 };
 
 /* Craft point where they are going and therefore need heading frames; a
-   structure does not rotate, so it bakes once. */
-const CRAFT = new Set(["tender", "courier", "derelict"]);
+   structure does not, so it bakes once. */
+const CRAFT = new Set(["tender", "courier", "freighter", "probe", "derelict"]);
+
+/* ── from a family to what the chart draws ──────────────────────────────────
+
+   One function for the baker and the live pass, so a hull cannot change shape,
+   size or plating as it crosses from sprite to mesh. It returns a flat triangle
+   list, nine floats a corner: position, normal, material, tone, occlusion.
+
+   The chart looks at the plane from +y (down the screen is nearer), while these
+   hulls are designed against the forge, which looks from -y. So y is mirrored
+   here, once. Without it every window and cupola faces away from the viewer. */
+const STRIDE = 9;
+
+/* Per-plate tone, hashed off the plate's own position. A real hull is hundreds
+   of plates that do not match. Narrow on purpose: wider reads as damage. */
+function plateTone(v) {
+  let h = Math.imul(Math.round(v[0] * 5000) ^ 0x9e37, 0x85eb);
+  h = Math.imul(h ^ Math.round(v[1] * 5000), 0xc2b2);
+  h = Math.imul(h ^ Math.round(v[2] * 5000), 0x27d4);
+  h = (h ^ (h >>> 15)) >>> 0;
+  return 0.88 + (h / 4294967296) * 0.24;
+}
+
+function chartMesh(family, variant) {
+  const m = FAMILIES[family](rng(family.length * 977 + variant * 7919 + 13));
+  const V = m.verts.map(p => [p[0], -p[1], p[2]]);
+
+  /* Fit the unit box in the chart's projection. A craft turns, so it is fitted
+     by its radius about the axis it turns on: every heading is the same size. */
+  const T = 0.40, C = Math.sqrt(1 - T * T);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of V) {
+    const sy = p[1] * T - p[2] * C;
+    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+    if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+  }
+  const cx = (x0 + x1) / 2, cz = -(y0 + y1) / 2 / C;
+  let half = Math.max(x1 - x0, y1 - y0) / 2;
+  if (CRAFT.has(family))
+    for (const p of V) half = Math.max(half, Math.hypot(p[0] - cx, p[1]));
+  const k = 1 / (half * 1.06);
+  for (const p of V) { p[0] = (p[0] - cx) * k; p[1] *= k; p[2] = (p[2] - cz) * k; }
+
+  // a loft that closes to a point leaves triangles with no area, and so no normal
+  m.tris = m.tris.filter(([a, b, c]) => Math.hypot(...vcross(
+    V[b].map((x, i) => x - V[a][i]), V[c].map((x, i) => x - V[a][i]))) > 1e-10);
+  const n = m.tris.length;
+  const P = new Float32Array(n * 9), F = new Float32Array(n * 3);
+  m.tris.forEach((tri, i) => {
+    const c = [V[tri[0]], V[tri[2]], V[tri[1]]];            // mirrored, so rewound
+    for (let j = 0; j < 9; j++) P[i * 9 + j] = c[j / 3 | 0][j % 3];
+    const [a, b, d] = c;
+    const N = vcross([b[0]-a[0], b[1]-a[1], b[2]-a[2]], [d[0]-a[0], d[1]-a[1], d[2]-a[2]]);
+    const L = Math.hypot(...N) || 1;
+    F.set([N[0] / L, N[1] / L, N[2] / L], i * 3);
+  });
+
+  /* Corners that share a point also share a normal when their faces meet at
+     less than 33 degrees. That rounds off dishes, tubes and tanks and leaves
+     every plate, pod and greeble hard-edged. `next` chains the corners at a point. */
+  const next = new Int32Array(n * 3).fill(-1), head = new Int32Array(n * 3);
+  const mask = (1 << Math.ceil(Math.log2(n * 6))) - 1, slot = new Int32Array(mask + 1).fill(-1);
+  const same = (a, b) => Math.abs(P[a] - P[b]) < 2e-4 && Math.abs(P[a+1] - P[b+1]) < 2e-4 &&
+                         Math.abs(P[a+2] - P[b+2]) < 2e-4;
+  for (let c = 0; c < n * 3; c++) {
+    const o = c * 3;
+    let h = Math.imul(Math.round(P[o] * 2048), 73856093) ^ Math.imul(Math.round(P[o+1] * 2048), 19349663) ^
+            Math.imul(Math.round(P[o+2] * 2048), 83492791);
+    h = (h ^ (h >>> 15)) & mask;
+    while (slot[h] >= 0 && !same(slot[h] * 3, o)) h = (h + 1) & mask;
+    if (slot[h] < 0) head[c] = slot[h] = c;
+    else { const f = slot[h]; head[c] = f; next[c] = next[f]; next[f] = c; }
+  }
+
+  /* Occlusion, by marching a coarse grid of what is solid. Bays, undersides and
+     the gaps between modules darken; the shadow map does the fine work. */
+  const G3 = 56, R = 1.35, solid = new Uint8Array(G3 * G3 * G3), scale = G3 / R / 2, mid = G3 / 2;
+  const at3 = (x, y, z) => {                                  // -1 outside
+    const i = Math.floor(x * scale + mid), j = Math.floor(y * scale + mid), l = Math.floor(z * scale + mid);
+    return i < 0 || j < 0 || l < 0 || i >= G3 || j >= G3 || l >= G3 ? -1 : (i * G3 + j) * G3 + l;
+  };
+  for (let i = 0; i < n; i++) {
+    if (m.tris[i][3] === PLUME) continue;
+    const o = i * 9, ux = P[o+3]-P[o], uy = P[o+4]-P[o+1], uz = P[o+5]-P[o+2],
+          wx = P[o+6]-P[o], wy = P[o+7]-P[o+1], wz = P[o+8]-P[o+2];
+    const s = Math.min(64, Math.ceil(Math.max(Math.hypot(ux, uy, uz), Math.hypot(wx, wy, wz)) * scale) + 1);
+    for (let a = 0; a <= s; a++) for (let b = 0; b <= s - a; b++) {
+      const q = at3(P[o] + (ux*a + wx*b) / s, P[o+1] + (uy*a + wy*b) / s, P[o+2] + (uz*a + wz*b) / s);
+      if (q >= 0) solid[q] = 1;
+    }
+  }
+  const DIRS = new Float32Array(26 * 3);                      // a Fibonacci sphere
+  for (let i = 0; i < 26; i++) {
+    const z = 1 - (2 * i + 1) / 26, r = Math.sqrt(1 - z * z), a = i * 2.399963;
+    DIRS.set([Math.cos(a) * r, Math.sin(a) * r, z], i * 3);
+  }
+  const occlusion = (px, py, pz, nx, ny, nz) => {
+    let open = 0, all = 0;
+    for (let k = 0; k < 78; k += 3) {
+      const dx = DIRS[k] / scale, dy = DIRS[k+1] / scale, dz = DIRS[k+2] / scale;
+      const c = DIRS[k] * nx + DIRS[k+1] * ny + DIRS[k+2] * nz;
+      if (c < 0.15) continue;
+      all += c;
+      let hit = 0;
+      for (let s = 1; s <= 7 && !hit; s++) {
+        const q = at3(px + nx * 1.6 / scale + dx * s, py + ny * 1.6 / scale + dy * s, pz + nz * 1.6 / scale + dz * s);
+        if (q < 0) break;
+        if (solid[q]) hit = 1 - (s - 1) / 7;
+      }
+      open += c * (1 - hit);
+    }
+    return all ? open / all : 1;
+  };
+
+  const data = new Float32Array(n * 3 * STRIDE);
+  let o = 0;
+  for (let i = 0; i < n; i++) {
+    const tri = m.tris[i], fx = F[i*3], fy = F[i*3+1], fz = F[i*3+2];
+    const tone = plateTone(V[tri[0]]);
+    for (let j = 0; j < 3; j++) {
+      const p = i * 9 + j * 3;
+      let nx = 0, ny = 0, nz = 0;
+      for (let c = head[i * 3 + j]; c >= 0; c = next[c]) {
+        const t = (c / 3 | 0) * 3;
+        if (F[t] * fx + F[t+1] * fy + F[t+2] * fz > 0.838) { nx += F[t]; ny += F[t+1]; nz += F[t+2]; }
+      }
+      const L = Math.hypot(nx, ny, nz) || 1;
+      nx /= L; ny /= L; nz /= L;
+      data[o] = P[p]; data[o+1] = P[p+1]; data[o+2] = P[p+2];
+      data[o+3] = nx; data[o+4] = ny; data[o+5] = nz; data[o+6] = tri[3];
+      data[o+7] = tri.fade ? tri.fade[(3 - j) % 3] : tone;
+      data[o+8] = tri.fade ? 1 : occlusion(P[p], P[p+1], P[p+2], nx, ny, nz);
+      o += STRIDE;
+    }
+  }
+  return { data, count: n * 3 };
+}
+
+/* Hulls with a full model, and in how many variants. Built by dev/shipyard.js from
+   the same designs, into src/ships/FAMILY-VARIANT.bin. The design itself is what the
+   chart draws when the files cannot be fetched. */
+const MODELS = { tender: 4, probe: 4, courier: 4, freighter: 4, derelict: 4, relay: 8, stack: 8, sensor: 8, hab: 8,
+                 wing: 8, radiator: 8, ring: 8, truss: 8 };
+const variants = family => MODELS[family] || (CRAFT.has(family) ? 1 : 4);
+
+/* A model file, once gunzipped: how many vertices and how many corners, then the
+   vertices a column at a time, each a 16-bit step from the one before, all the low
+   bytes and then all the high; then the corners, 24 bits a byte at a time, each how
+   far back from the newest vertex so far. Laid out so it compresses to a sixth.
+   The columns are those above, but a material above 63 has occlusion packed in with
+   it, and its last two columns are texture coordinates. */
+function packModel(verts, index) {
+  const n = verts.length, out = new Uint8Array(8 + n * STRIDE * 2 + index.length * 3), at = 8 + n * STRIDE * 2;
+  new Uint32Array(out.buffer, 0, 2).set([n, index.length]);
+  for (let c = 0, o = 8; c < STRIDE; c++) for (let i = 0, was = 0; i < n; i++, o++) {
+    const step = verts[i][c] - was;
+    was = verts[i][c]; out[o] = step; out[o + n * STRIDE] = step >> 8;
+  }
+  let newest = 0;
+  index.forEach((v, i) => {
+    const back = newest - v;
+    if (!back) newest++;
+    for (let b = 0; b < 3; b++) out[at + b * index.length + i] = back >> 8 * b;
+  });
+  return out;
+}
+
+function modelMesh(bytes) {
+  const [n, count] = new Uint32Array(bytes.buffer, bytes.byteOffset, 2);
+  const verts = new Int16Array(n * STRIDE), data = new Float32Array(count * STRIDE), at = 8 + n * STRIDE * 2;
+  for (let c = 0, o = 8; c < STRIDE; c++) for (let i = 0, v = 0; i < n; i++, o++)
+    verts[i * STRIDE + c] = v += bytes[o] | bytes[o + n * STRIDE] << 8;
+  for (let i = 0, o = 0, newest = 0; i < count; i++) {
+    const back = bytes[at + i] | bytes[at + count + i] << 8 | bytes[at + 2 * count + i] << 16;
+    const v = (newest - back) * STRIDE;
+    if (!back) newest++;
+    for (let c = 0; c < STRIDE; c++, o++) data[o] = c === 6 ? verts[v + c] : verts[v + c] / 16384;
+  }
+  return { data, count };
+}
 
 /* Node for the bake, the browser for the forge. Same geometry either way — the
    forge exists to LOOK at hulls under a real renderer, and it would be useless
    if it were looking at a different mesh than the one that ships. */
 /* Named, not `API` — see the note in greeble.js. Both ship as classic scripts
    into one global scope. */
-const HULLS_API = { FAMILIES, CRAFT, rng, LIVERY, HULL, PANEL, STRUT, FITTING,
+const HULLS_API = { FAMILIES, CRAFT, MODELS, variants, MATERIALS, STRIDE, chartMesh, packModel, modelMesh, rng, LIVERY, HULL, PANEL, STRUT, FITTING,
                     WINDOW, DISH, SOLAR, RADPANEL, ENGINE, RADTUBE,
-                    ACCENT, ION, PLUME };
+                    ACCENT, ION, PLUME, FOIL, MODEL };
 if (typeof module !== "undefined" && module.exports) module.exports = HULLS_API;
 if (typeof window !== "undefined") window.HULLS = HULLS_API;

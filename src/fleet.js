@@ -44,14 +44,14 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
     spec:[["segment","10.10.0.0/24"],["gateway","OPNsense · .1"],["switch","10 GbE core"]] },
 
   { id:"mercury", name:"Mercury", desig:"GPU / AI compute", kind:"rock",
-    a:1.05, e:0.04, rad:13, tint:[0.72,0.66,0.58], state:"ok", tier:1,
+    a:1.05, e:0.022, rad:13, tint:[0.72,0.66,0.58], state:"ok", tier:1,
     role:"RTX 4090 · 64 GB RAM",
     desc:"Closest to the sun, hottest body, hottest box. Runs local inference, image generation, and speech-to-text on the fastest orbit in the system.",
     spec:[["runs","Ollama · Open WebUI"],["also","ComfyUI · Whisper"],["metrics","→ Europa Prometheus"],["orbit","innermost · fastest"]] },
 
   { id:"jupiter", name:"Jupiter", desig:"Proxmox hypervisor", kind:"gas",
     surface:"banded",
-    a:9.3, e:0.02, rad:30, tint:[0.80,0.71,0.56], state:"ok", tier:1,
+    a:9.3, e:0.003, rad:30, tint:[0.80,0.71,0.56], state:"ok", tier:1,
     role:"Xeon · 64 GB ECC · ZFS",
     desc:"The largest body in the system, carrying two active VMs as moons and two reserved Galilean slots. Real astronomy and real rack topology agree here.",
     spec:[["moons","Europa · Ganymede"],["reserved","Io · Callisto"],["ram","64 GB ECC"],["storage","NVMe mirror"]] },
@@ -63,7 +63,7 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
     spec:[["products",_SERVICES.filter(s => s.host === "europa").length + " stations"],["ram","32 GB"],["edge","Traefik :443"],["auth","Authentik SSO"]] },
 
   { id:"ganymede", name:"Ganymede", desig:"OPNsense firewall", kind:"rock",
-    parent:"jupiter", a:1.699, e:0.02, rad:9.5, tint:[0.58,0.55,0.52],
+    parent:"jupiter", a:1.69, e:0.015, rad:9.5, tint:[0.58,0.55,0.52],
     state:"ok", tier:1, role:"VM on Jupiter · 10.10.0.1",
     desc:"The only moon in the solar system with its own magnetosphere — a real magnetic field deflecting incoming particles. Every packet entering the lab crosses this perimeter firewall first.",
     spec:[["address","10.10.0.1"],["field","own magnetosphere"],["wan","fiber uplink"]] },
@@ -75,31 +75,31 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
     spec:[["status","name reserved"],["fits","an edge-facing guest"]] },
 
   { id:"callisto", name:"Callisto", desig:"reserved", kind:"reserved",
-    parent:"jupiter", a:1.965, rad:6.5, tint:[0.51,0.55,0.97],
+    parent:"jupiter", a:1.948, rad:6.5, tint:[0.51,0.55,0.97],
     state:"reserved", tier:3, role:"unallocated Jovian slot",
     desc:"Most cratered object known, outermost Galilean, sitting beyond the main radiation belt. Held for the next VM on the hypervisor.",
     spec:[["status","name reserved"],["fits","an archival / backup guest"]] },
 
   { id:"ceres", name:"Ceres", desig:"TrueNAS Scale", kind:"rock",
-    a:5.05, e:0.05, rad:9.5, tint:[0.63,0.61,0.57], state:"ok", tier:1,
+    a:5.05, e:0.006, rad:9.5, tint:[0.63,0.61,0.57], state:"ok", tier:1,
     role:"bulk ZFS storage · Forgejo · Immich",
     desc:"Largest body in the main belt. Carries the ZFS storage pool, self-hosted Git forge, photo archive, S3 object storage, and encrypted Restic repositories.",
     spec:[["storage","64 TB RAIDZ2"],["link","10 GbE → Europa"],["runs","Forgejo · Immich · MinIO"]] },
 
   { id:"vesta", name:"Vesta", desig:"Raspberry Pi 5", kind:"craft", craft:"tender",
-    a:4.5, e:0.04, rad:4.5, tint:[0.55,0.62,0.70], state:"ok", tier:2,
+    a:4.5, e:0.005, rad:4.5, tint:[0.55,0.62,0.70], state:"ok", tier:2,
     role:"Home Assistant · Zigbee2MQTT",
     desc:"Named for the Roman goddess of the hearth and home. Runs local-only home automation with a dedicated Zigbee coordinator and MQTT broker.",
     spec:[["runs","Home Assistant"],["radio","Zigbee2MQTT · PoE"],["broker","Mosquitto"]] },
 
   { id:"pallas", name:"Pallas", desig:"Media mini-PC", kind:"craft", craft:"courier",
-    a:5.6, e:0.04, rad:4.2, tint:[0.52,0.68,0.66], state:"ok", tier:2,
+    a:5.6, e:0.005, rad:4.2, tint:[0.52,0.68,0.66], state:"ok", tier:2,
     role:"Jellyfin · Navidrome · Audiobookshelf",
     desc:"Low-power Intel QuickSync node dedicated to hardware transcoding and media streaming from the Ceres storage pool.",
     spec:[["transcode","Intel QuickSync"],["runs","Jellyfin · Navidrome"],["also","Audiobookshelf"]] },
 
   { id:"deimos", name:"Deimos", desig:"Pi-hole · retiring", kind:"craft", craft:"derelict",
-    a:6.15, e:0.04, rad:3.8, tint:[0.44,0.42,0.46], state:"fading", tier:2,
+    a:6.15, e:0.005, rad:3.8, tint:[0.44,0.42,0.46], state:"fading", tier:2,
     role:"legacy DNS → AdGuard Home on Europa",
     desc:"Dimming as DNS filtering migrates to AdGuard Home on Europa. Orrery keeps fading hosts in orbit until decommissioned — a dashboard would have deleted it on day one.",
     spec:[["successor","AdGuard Home @ Europa"],["status","decommissioning"]] },
@@ -119,63 +119,63 @@ const SYS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length)
 
 /* ── Ships: discrete, scheduled transfers. ───────────────────────────── */
 const SHIPS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  { id:"mcp-gateway", from:"charon", to:"europa", period: 9, phase: 1.5, hue:"#969fe8", corridor:true,
+  { id:"mcp-gateway", from:"charon", to:"europa", period: 9, phase: 1.5, hue:"#969fe8", craft:"courier", corridor:true,
     label:"mcp gateway", cadence:"on demand",
     desc:"Scoped agent tool calls crossing from the perimeter edge through a WireGuard ACL into Europa's outer gateway ring.",
     spec:[["route","Charon → Gateway @ Europa"],["transport","WireGuard"],
           ["policy","HITL approval gate"]] },
 
-  { id:"mcp-verdict", from:"europa", to:"charon", period: 13, phase: 6.0, hue:"#b1a2dc",
+  { id:"mcp-verdict", from:"europa", to:"charon", period: 13, phase: 6.0, hue:"#b1a2dc", craft:"courier",
     label:"tool verdict", cadence:"on demand",
     desc:"Approved MCP responses and audit receipts returning across the gateway boundary.",
     spec:[["route","Gateway @ Europa → Charon"],["audit","append-only log"]] },
 
-  { id:"backup-sync", from:"europa", to:"ceres", period: 16, phase: 3.5, hue:"#9bc8e4",
+  { id:"backup-sync", from:"europa", to:"ceres", period: 16, phase: 3.5, hue:"#9bc8e4", craft:"freighter",
     label:"restic snapshot", cadence:"nightly",
     desc:"Incremental encrypted snapshots of container volumes and PostgreSQL dumps pushed to Ceres's ZFS pool.",
     spec:[["route","Europa → Restic @ Ceres"],["transport","10 GbE LAN"],["retention","7d / 4w / 12m"]] },
 
-  { id:"offsite-archive", from:"ceres", to:"polaris", period: 28, phase: 9.0, hue:"#e2c496",
+  { id:"offsite-archive", from:"ceres", to:"polaris", period: 28, phase: 9.0, hue:"#e2c496", craft:"freighter",
     label:"off-site backup", cadence:"every 6h",
     desc:"Encrypted backup chunks replicated past the heliopause to off-site object storage so a local failure never means data loss.",
     spec:[["cadence","every 6 hours"],["encryption","client-side AES-256"],["target","beyond heliopause"]] },
 
-  { id:"gpu-inference", from:"europa", to:"mercury", period: 10, phase: 4.2, hue:"#d9a37c",
+  { id:"gpu-inference", from:"europa", to:"mercury", period: 10, phase: 4.2, hue:"#d9a37c", craft:"courier",
     label:"llm inference", cadence:"on demand",
     desc:"Local embedding, transcription, and LLM requests routed from Europa services to Mercury's GPU box.",
     spec:[["route","Europa → Ollama @ Mercury"],["transport","10 GbE LAN"]] },
 
-  { id:"metrics-push", from:"mercury", to:"europa", period: 14, phase: 10.1, hue:"#8ac2ad",
+  { id:"metrics-push", from:"mercury", to:"europa", period: 14, phase: 10.1, hue:"#8ac2ad", craft:"probe",
     label:"gpu telemetry", cadence:"continuous",
     desc:"Mercury exports GPU thermals, VRAM utilization, and inference latency metrics to Prometheus on Europa.",
     spec:[["route","Mercury → Prometheus @ Europa"],["metrics","DCGM + node_exporter"]] },
 
-  { id:"ci-deploy", from:"ceres", to:"europa", period: 20, phase: 11.4, hue:"#83bab8",
+  { id:"ci-deploy", from:"ceres", to:"europa", period: 20, phase: 11.4, hue:"#83bab8", craft:"tender",
     label:"forgejo runner", cadence:"on push",
     desc:"Builds container images from Forgejo repositories and rolls out updated Compose stacks on Europa.",
     spec:[["route","Forgejo @ Ceres → Europa"],["trigger","main branch push"]] },
 
-  { id:"mqtt-events", from:"vesta", to:"europa", period: 11, phase: 7.3, hue:"#9cc49e",
+  { id:"mqtt-events", from:"vesta", to:"europa", period: 11, phase: 7.3, hue:"#9cc49e", craft:"probe",
     label:"mqtt telemetry", cadence:"continuous",
     desc:"Home Assistant & Zigbee2MQTT sensor events streaming from Vesta into Europa's observability stack.",
     spec:[["route","Vesta → Mosquitto @ Europa"],["protocol","MQTT over TLS"]] },
 
-  { id:"media-stream", from:"ceres", to:"pallas", period: 15, phase: 2.1, hue:"#cc9cb4",
+  { id:"media-stream", from:"ceres", to:"pallas", period: 15, phase: 2.1, hue:"#cc9cb4", craft:"freighter",
     label:"media feed", cadence:"on demand",
     desc:"High-bitrate media libraries mounted read-only from Ceres into Pallas for QuickSync hardware transcoding.",
     spec:[["route","Ceres ZFS → Pallas"],["mount","NFSv4 read-only"]] },
 
-  { id:"firewall-logs", from:"ganymede", to:"europa", period: 12, phase: 8.6, hue:"#cf9599",
+  { id:"firewall-logs", from:"ganymede", to:"europa", period: 12, phase: 8.6, hue:"#cf9599", craft:"probe",
     label:"syslog stream", cadence:"continuous",
     desc:"OPNsense perimeter firewall logs forwarded from Ganymede into Loki on Europa.",
     spec:[["route","Ganymede → Loki @ Europa"],["protocol","syslog TLS"]] },
 
-  { id:"zfs-mirror", from:"jupiter", to:"ceres", period: 22, phase: 14.0, hue:"#8fbcd4",
+  { id:"zfs-mirror", from:"jupiter", to:"ceres", period: 22, phase: 14.0, hue:"#8fbcd4", craft:"freighter",
     label:"vm snapshot", cadence:"hourly",
     desc:"Proxmox ZFS send/recv snapshots replicating VM disks from Jupiter to Ceres's RAIDZ2 pool.",
     spec:[["route","Jupiter → Ceres"],["transport","ZFS send/recv"]] },
 
-  { id:"status-probe", from:"polaris", to:"ganymede", period: 17, phase: 5.5, hue:"#dcd19c",
+  { id:"status-probe", from:"polaris", to:"ganymede", period: 17, phase: 5.5, hue:"#dcd19c", craft:"probe",
     label:"edge probe", cadence:"every 60s",
     desc:"External uptime and TLS expiry probes reaching back across the heliopause to verify public ingress.",
     spec:[["route","Polaris → Ganymede"],["checks","HTTPS + TLS expiry"]] },
@@ -183,8 +183,8 @@ const SHIPS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] :
 
 /* ── Reserved names holding empty orbits. ────────────────────────────── */
 const RESERVED = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  ["Vega", 12.304, 0.016], ["Meridian", 15.748, 0.016], ["Corona", 16.932, 0.012],
-  ["Zenith", 18.195, 0.012], ["Pulsar", 19.375, 0.012],
+  ["Vega", 12.304, 0.002], ["Meridian", 15.748, 0.001], ["Corona", 17.354, 0.001],
+  ["Zenith", 18.548, 0.001], ["Pulsar", 19.692, 0.001],
 ];
 
 /* ── Concentric station shells, INNERMOST FIRST. ─────────────────────── */
@@ -228,7 +228,7 @@ const GHOSTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     spec:[["distance","384,400 km"],["recession","3.8 cm / year"]] },
 
   { id:"mars", name:"Mars", desig:"fourth planet", kind:"rock", surface:"cratered",
-    atmo:0.28, a:3.969, e:0.067, rad:13, tint:[0.78,0.46,0.30], allocated:false,
+    atmo:0.28, a:3.969, e:0.006, rad:13, tint:[0.78,0.46,0.30], allocated:false,
     role:"1.52 AU · 687-day year",
     desc:"Carries Olympus Mons (22 km high) and Valles Marineris (4,000 km long), with an unexplained northern-lowland / southern-highland dichotomy.",
     spec:[["real orbit","1.52 AU"],["Olympus Mons","22 km tall"],["moons","Phobos · Deimos"]] },
@@ -240,43 +240,43 @@ const GHOSTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     spec:[["orbit","9,376 km"],["period","7h 39m"]] },
 
   { id:"hygiea", name:"Hygiea", desig:"asteroid 10 Hygiea", kind:"rock", surface:"regolith",
-    a:5.877, e:0.046, rad:5.5, tint:[0.48,0.50,0.52], allocated:false,
+    a:5.877, e:0.004, rad:5.5, tint:[0.48,0.50,0.52], allocated:false,
     role:"3.14 AU · fourth-largest",
     desc:"Fourth-largest main-belt object, nearly spherical without a giant impact basin to show for its size.",
     spec:[["real orbit","3.14 AU"],["diameter","434 km"]] },
 
   { id:"saturn", name:"Saturn", desig:"sixth planet", kind:"gas", surface:"regolith",
-    atmo:1.0, a:14.012, e:0.015, rad:31, tint:[0.86,0.78,0.58], allocated:false,
+    atmo:1.0, a:14.012, e:0.002, rad:31, tint:[0.86,0.78,0.58], allocated:false,
     role:"9.58 AU · 29-year orbit",
     desc:"Less dense than water. Its water-ice rings span 280,000 km yet are under 100 metres thick, with a persistent hexagonal jet stream at the north pole.",
     spec:[["real orbit","9.58 AU"],["density","0.69 g/cm³"],["rings","<100 m thick"]] },
 
   { id:"titan", name:"Titan", desig:"Saturn's largest moon", kind:"rock", surface:"veiled",
-    atmo:1.0, parent:"saturn", a:1.014, e:0.03, rad:9, tint:[0.80,0.62,0.34], allocated:false,
+    atmo:1.0, parent:"saturn", a:1.011, e:0.03, rad:9, tint:[0.80,0.62,0.34], allocated:false,
     role:"1.2 million km · methane cycle",
     desc:"The only body besides Earth with stable surface liquid — lakes and rivers of methane and ethane under an opaque orange haze.",
     spec:[["atmosphere","1.45× Earth pressure"],["surface temp","−179 °C"]] },
 
   { id:"enceladus", name:"Enceladus", desig:"Saturn's ice moon", kind:"ice", surface:"icy",
-    parent:"saturn", a:0.788, e:0.01, rad:5, tint:[0.94,0.96,0.98], allocated:false,
+    parent:"saturn", a:0.785, e:0.01, rad:5, tint:[0.94,0.96,0.98], allocated:false,
     role:"238,000 km · geysers",
     desc:"Vents subsurface ocean plumes from south polar fractures, actively feeding Saturn's E ring.",
     spec:[["albedo","0.81 — brightest in the system"],["feeds","Saturn's E ring"]] },
 
   { id:"uranus", name:"Uranus", desig:"seventh planet", kind:"gas", surface:"regolith",
-    atmo:1.0, a:16.323, e:0.015, rad:24, tint:[0.62,0.84,0.86], allocated:false,
+    atmo:1.0, a:16.551, e:0.001, rad:24, tint:[0.62,0.84,0.86], allocated:false,
     role:"19.2 AU · 84-year orbit",
     desc:"Tipped 98° onto its side, giving each pole 42 years of continuous sunlight followed by 42 years of darkness.",
     spec:[["real orbit","19.2 AU"],["axial tilt","97.8°"]] },
 
   { id:"miranda", name:"Miranda", desig:"Uranian moon", kind:"ice", surface:"icy",
-    parent:"uranus", a:0.309, e:0.01, rad:4.5, tint:[0.80,0.84,0.86], allocated:false,
+    parent:"uranus", a:0.469, e:0.01, rad:4.5, tint:[0.80,0.84,0.86], allocated:false,
     role:"129,900 km · Verona Rupes",
     desc:"Carries Verona Rupes, the tallest known cliff in the solar system at up to 20 km.",
     spec:[["Verona Rupes","up to 20 km"],["diameter","470 km"]] },
 
   { id:"neptune", name:"Neptune", desig:"eighth planet", kind:"gas", surface:"regolith",
-    atmo:1.0, a:17.556, e:0.01, rad:23, tint:[0.30,0.44,0.82], allocated:false,
+    atmo:1.0, a:17.951, e:0.001, rad:23, tint:[0.30,0.44,0.82], allocated:false,
     role:"30.1 AU · 165-year orbit",
     desc:"Discovered by mathematics before observation, driven by an internal heat source powering 2,100 km/h winds.",
     spec:[["real orbit","30.1 AU"],["winds","2,100 km/h"]] },
@@ -288,13 +288,13 @@ const GHOSTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     spec:[["orbit","retrograde — captured"],["surface","−235 °C"]] },
 
   { id:"pluto", name:"Pluto", desig:"dwarf planet", kind:"rock", surface:"cratered",
-    atmo:0.15, a:18.778, e:0.011, rad:9, tint:[0.76,0.68,0.58], allocated:false,
+    atmo:0.15, a:19.12, e:0.001, rad:9, tint:[0.76,0.68,0.58], allocated:false,
     role:"39.5 AU · Kuiper belt",
     desc:"Home to Sputnik Planitia, a nitrogen-ice glacier the size of Texas. Charon orbits it here, right at the outer trust edge.",
     spec:[["real orbit","39.5 AU"],["glacier","Sputnik Planitia"]] },
 
   { id:"eris", name:"Eris", desig:"dwarf planet", kind:"rock", surface:"icy",
-    a:19.563, e:0.013, rad:8, tint:[0.88,0.88,0.90], allocated:false,
+    a:19.858, e:0.001, rad:8, tint:[0.88,0.88,0.90], allocated:false,
     role:"67.8 AU · outer boundary",
     desc:"Discovered in 2005 and 27% more massive than Pluto, triggering the 2006 IAU planetary reclassification.",
     spec:[["real orbit","67.8 AU"],["mass","1.27× Pluto"]] },
@@ -415,7 +415,7 @@ if (_SYNC && _SYNC.orbits) {
    ═══════════════════════════════════════════════════════════════════ */
 
 const BELTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  { id: "main",   from: 4.25, to: 6.43, count: 620, size: 1.15,
+  { id: "main",   from: 4.41, to: 6.22, count: 620, size: 1.15,
     tint: "196,212,232",
     spanIds: ["vesta", "ceres", "pallas", "hygiea", "deimos"],
     resonanceHost: "jupiter",
@@ -426,7 +426,7 @@ const BELTS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] :
     resonanceHost: "jupiter",
     bandResonance: [2, 3],
     gaps: [] },
-  { id: "kuiper", from: 18.21, to: 19.9, count: 420, size: 1.0,
+  { id: "kuiper", from: 18.74, to: 19.96, count: 420, size: 1.0,
     tint: "150,172,204",
     spanIds: ["pluto", "eris"],
     gaps: [] },
@@ -439,16 +439,68 @@ const SWARMS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] 
     tint:"206,198,176", label:"Trojan camp · L5" },
 ];
 
+/* ── real surfaces ────────────────────────────────────────────────────────
+   Worlds that have been photographed. A host picks its map up by its id, or
+   names one with `map: "mars"`; `map: false` keeps the procedural surface.
+   `bump` is how much of the map's shading reads as relief: none for cloud
+   tops, a lot for a cratered rock. Files and licences: src/maps/CREDITS.md. */
+const MAPS = {
+  sol: {}, venus: {}, jupiter: {}, saturn: {}, uranus: {}, neptune: {},
+  mercury:   { bump: 0.90 },
+  terra:     { bump: 0.18, aux: true },
+  luna:      { bump: 0.90 },
+  mars:      { bump: 0.60 },
+  io:        { bump: 0.35 },
+  europa:    { bump: 0.35 },
+  ganymede:  { bump: 0.45 },
+  callisto:  { bump: 0.55 },
+  enceladus: { bump: 0.45 },
+  triton:    { bump: 0.45 },
+  pluto:     { bump: 0.45 },
+  ceres:     { bump: 0.70 },
+  miranda:   { bump: 0.60 },
+};
+const MAP_ALIAS = { sun: "sol", earth: "terra", moon: "luna" };
+
+/* Which way each pole points: [axial tilt, compass bearing of the lean], both
+   in degrees. Tilts are real; bearings are chosen so the lean shows. A tilt
+   past 90 is a world spinning backwards, which is how Uranus, Triton and
+   Venus are described in their own entries. Anything not listed stands upright
+   on the orbital plane. */
+const AXIS = {
+  terra: [23.4, 20], mars: [25.2, 340], saturn: [26.7, 20], neptune: [28.3, 200],
+  jupiter: [3.1, 0], luna: [6.7, 0], venus: [177.4, 0], titan: [26.7, 20],
+  enceladus: [26.7, 20], pluto: [60, 300], charon: [60, 300],
+  /* Uranus and Miranda share an axis, on its side and pointed near the viewer:
+     the way Voyager 2 saw them, and the only half of Miranda anyone has seen. */
+  uranus: [97.8, 235], miranda: [97.8, 235],
+  triton: [157, 0],
+};
+
+FLEET.forEach(b => {
+  const key = b.map === undefined ? b.id : b.map;
+  const id = MAP_ALIAS[key] || key;
+  // a host called "mars" that has been cast as a spacecraft is still a spacecraft
+  const world = ["star", "gas", "ice", "rock"].includes(b.kind);
+  b.map = world && Object.hasOwn(MAPS, id) ? id : null;
+  if (b.axis === undefined) b.axis = AXIS[id] || [0, 0];
+});
+
+/* Radii are in planet radii. `strip` is a photographed profile in src/maps/;
+   `bands` describe one by hand. */
 const RINGS = (_SYNC && Array.isArray(_SYNC.hosts) && _SYNC.hosts.length) ? [] : [
-  { host: "saturn", bands: [
-    { from: 1.24, to: 1.52, alpha: 0.30, tint: "224,208,172" },
-    { from: 1.55, to: 1.95, alpha: 0.62, tint: "238,226,196" },
-    { from: 1.99, to: 2.28, alpha: 0.42, tint: "226,214,186" },
+  { host: "saturn", from: 1.24, to: 2.27, strip: "saturn-ring.png" },
+  { host: "jupiter", from: 1.16, to: 1.58, bands: [
+    { from: 1.24, to: 1.47, alpha: 0.10, tint: "196,170,140" },
+    { from: 1.47, to: 1.56, alpha: 0.26, tint: "214,186,150" },
   ]},
-  { host: "jupiter", bands: [
-    { from: 1.16, to: 1.28, alpha: 0.16, tint: "196,180,150" },
-    { from: 1.31, to: 1.42, alpha: 0.42, tint: "224,206,172" },
-    { from: 1.45, to: 1.58, alpha: 0.14, tint: "200,190,166" },
+  { host: "uranus", from: 1.28, to: 1.66, bands: [
+    { from: 1.310, to: 1.318, alpha: 0.34, tint: "150,160,168" },
+    { from: 1.330, to: 1.337, alpha: 0.34, tint: "150,160,168" },
+    { from: 1.410, to: 1.420, alpha: 0.40, tint: "150,160,168" },
+    { from: 1.446, to: 1.456, alpha: 0.40, tint: "150,160,168" },
+    { from: 1.522, to: 1.534, alpha: 0.38, tint: "150,160,168" },
+    { from: 1.625, to: 1.650, alpha: 0.68, tint: "176,186,194" },
   ]},
 ];
 
@@ -460,5 +512,5 @@ const K_COMET = 0.50;
 
 /* The trust boundary, drawn. Beyond it the layout stops being ours and the real
    sky takes over — which is why Polaris is allowed a real celestial position. */
-let HELIOPAUSE = 20.8;
+let HELIOPAUSE = 20.9;
 if (_SYNC && typeof _SYNC.heliopause === "number") HELIOPAUSE = _SYNC.heliopause;

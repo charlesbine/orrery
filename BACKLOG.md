@@ -35,20 +35,22 @@ transfer layer into live telemetry.
 - **Centaurs** — unstable orbits between Jupiter and Neptune
 - **Oort cloud** — subtle outer halo at the far boundary of the system
 
-### 5. Uranus and Neptune ring systems
-Only Jupiter and Saturn rings are currently drawn. Uranus has 13 narrow dark
-rings; Neptune has its famous incomplete arcs.
+### 5. Neptune's ring arcs
+Jupiter, Saturn and Uranus have rings. Neptune's famous incomplete arcs would need
+an angular mask in `RING_FS`, and room in the layout next to Triton.
 
 ---
 
 ## Rendering quality
 
 ### 6. Greater differentiation across regolith worlds
-Rocky/regolith bodies currently vary by seed; adding richer per-body terrain
-modes would give minor bodies even more visual individuality.
+Bodies without a surface map (`MAPS` in `src/fleet.js`) vary only by seed. Titan,
+Charon, Phobos and Vesta-class bodies have published maps or shape models that
+could be added to `dev/maps.py`.
 
-### 7. Stronger Jovian cloud bands and storm structure
-Higher contrast bands, finer vortex detail, and a more turbulent Great Red Spot.
+### 7. Moving Jovian clouds
+Jupiter wears a single photograph, so its belts do not drift against each other.
+Sliding latitude bands at their own rates would bring it to life.
 
 ### 8. Per-host station archetypes for single-ring hosts
 Hosts without compose shells currently fall back to the default `truss`
